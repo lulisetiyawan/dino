@@ -1,0 +1,4268 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Lab Maya Luas Bangun Datar</title>
+<style>
+  :root {
+    --emerald-900: #064e3b;
+    --emerald-800: #065f46;
+    --emerald-700: #047857;
+    --emerald-600: #059669;
+    --emerald-100: #d1fae5;
+    --emerald-50: #ecfdf5;
+    --amber-700: #b45309;
+    --amber-500: #f59e0b;
+    --amber-400: #fbbf24;
+    --amber-100: #fef3c7;
+    --amber-50: #fffbeb;
+    --sky-600: #0284c7;
+    --sky-100: #e0f2fe;
+    --slate-950: #020617;
+    --slate-900: #0f172a;
+    --slate-800: #1e293b;
+    --slate-700: #334155;
+    --slate-600: #475569;
+    --slate-300: #cbd5e1;
+    --slate-200: #e2e8f0;
+    --slate-100: #f1f5f9;
+    --slate-50: #f8fafc;
+    --purple-700: #7e22ce;
+    --purple-100: #f3e8ff;
+    --rose-600: #e11d48;
+  }
+
+  * {
+    box-sizing: border-box;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    font-family: 'Segoe UI', 'Trebuchet MS', system-ui, -apple-system, sans-serif;
+    background: linear-gradient(180deg, #38bdf8 0%, #bae6fd 65%, #bbf7d0 100%);
+    color: var(--slate-800);
+    touch-action: manipulation;
+  }
+
+  .font-title {
+    font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+
+  /* =====================================================================
+     CANVAS 3D UTAMA
+     ===================================================================== */
+  #stage-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    cursor: grab;
+    display: block;
+  }
+  #stage-canvas:active { cursor: grabbing; }
+
+  /* =====================================================================
+     TOMBOL 3D & UTILITAS UMUM
+     ===================================================================== */
+  .btn-3d {
+    border: 2px solid #ffffff;
+    border-radius: 0.85rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 3px 0 rgba(0, 0, 0, 0.22), 0 4px 10px rgba(15, 23, 42, 0.14);
+    transition: transform 0.1s ease, background-color 0.15s, opacity 0.15s, box-shadow 0.1s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    font-family: inherit;
+  }
+  .btn-3d:hover:not(:disabled) { filter: brightness(1.05); }
+  .btn-3d:active:not(:disabled) {
+    transform: translateY(2px);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
+  }
+  .btn-3d:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+  }
+
+  .hidden { display: none !important; }
+
+  .thin-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+  .thin-scroll::-webkit-scrollbar-track { background: rgba(15, 23, 42, 0.06); border-radius: 99px; }
+  .thin-scroll::-webkit-scrollbar-thumb { background: rgba(4, 120, 87, 0.35); border-radius: 99px; }
+
+  /* =====================================================================
+     HEADER ATAS (HUD)
+     ===================================================================== */
+  #top-hud {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 35;
+    padding: 0.5rem 0.75rem;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+    pointer-events: none;
+  }
+  #top-hud > * { pointer-events: auto; }
+
+  #left-header-col {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    align-items: flex-start;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+
+  #title-card {
+    background: rgba(255, 255, 255, 0.96);
+    border: 2px solid var(--amber-700);
+    border-radius: 0.95rem;
+    padding: 0.32rem 0.65rem;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    cursor: pointer;
+    width: fit-content;
+    max-width: 100%;
+    transition: padding 0.2s ease, border-radius 0.2s ease;
+  }
+  #title-card.title-folded {
+    padding: 0.22rem 0.5rem;
+    gap: 0.35rem;
+    border-radius: 0.75rem;
+  }
+  #title-card.title-folded #title-emblem,
+  #title-card.title-folded #title-full-content {
+    display: none;
+  }
+  #title-folded-label {
+    display: none;
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: #0f172a;
+    white-space: nowrap;
+  }
+  #title-card.title-folded #title-folded-label {
+    display: inline-block;
+  }
+  #btn-fold-title {
+    border: 1px solid #f59e0b;
+    background: #fef3c7;
+    color: #78350f;
+    border-radius: 0.45rem;
+    padding: 0.12rem 0.38rem;
+    font-size: 0.7rem;
+    font-weight: 900;
+    cursor: pointer;
+    flex-shrink: 0;
+    line-height: 1;
+  }
+  #title-emblem {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.6rem;
+    background: linear-gradient(135deg, #d97706, #92400e);
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.05rem;
+    flex-shrink: 0;
+  }
+  .badge-pill {
+    font-size: 0.65rem;
+    font-weight: 900;
+    padding: 0.12rem 0.5rem;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  .badge-red { background: #dc2626; color: #fff; }
+  .badge-amber { background: var(--amber-100); color: #78350f; }
+
+  #quick-nav-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+  }
+  .nav-chip {
+    border: 2px solid #fff;
+    border-radius: 0.75rem;
+    padding: 0.3rem 0.6rem;
+    font-size: 0.74rem;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.15);
+    transition: transform 0.1s, background-color 0.15s;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    background: rgba(255, 255, 255, 0.94);
+    color: var(--slate-800);
+  }
+  .nav-chip:hover { background: var(--emerald-50); }
+  .nav-chip.active {
+    background: var(--emerald-700);
+    color: #fff;
+    border-color: #fde68a;
+  }
+
+  #right-header-col {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    margin-left: auto;
+    flex-shrink: 0;
+  }
+  body.mode-hp #top-hud {
+    padding: 0.4rem 0.5rem;
+    gap: 0.35rem;
+  }
+  body.mode-hp .dropdown-btn {
+    padding: 0.28rem 0.48rem;
+    font-size: 0.68rem;
+    border-radius: 0.7rem;
+    white-space: nowrap;
+  }
+  .dropdown-btn {
+    white-space: nowrap;
+  }
+
+  .dropdown-wrap { position: relative; }
+  .dropdown-btn {
+    background: rgba(255, 255, 255, 0.96);
+    border: 2px solid var(--sky-600);
+    border-radius: 0.85rem;
+    padding: 0.35rem 0.65rem;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: var(--slate-800);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.12);
+    font-family: inherit;
+  }
+  .dropdown-btn.mode-btn { border-color: #4f46e5; }
+  .dropdown-menu {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 0.35rem);
+    min-width: 12.5rem;
+    background: #fff;
+    border: 2px solid var(--sky-600);
+    border-radius: 1rem;
+    padding: 0.35rem;
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+  }
+  .dropdown-menu.mode-menu { border-color: #4f46e5; }
+  .dropdown-item {
+    border: 0;
+    background: transparent;
+    border-radius: 0.7rem;
+    padding: 0.5rem 0.65rem;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--slate-700);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+    font-family: inherit;
+  }
+  .dropdown-item:hover { background: var(--sky-100); }
+  .dropdown-item.selected { background: #dbeafe; color: #1e3a8a; }
+
+  /* =====================================================================
+     HALAMAN MENU UTAMA ("Menu Lab Maya Luas")
+     ===================================================================== */
+  #home-menu-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+    background: radial-gradient(circle at 50% 30%, rgba(255, 255, 255, 0.34), rgba(6, 95, 70, 0.16));
+    overflow-y: auto;
+  }
+  body.mode-hp #home-menu-overlay {
+    align-items: flex-start;
+    padding: 0.85rem 0.7rem 1.2rem;
+  }
+  #menu-top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.45rem;
+    flex-wrap: wrap;
+  }
+  #menu-mode-slot {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+  }
+
+  .menu-container {
+    width: 100%;
+    max-width: 1060px;
+    background: rgba(255, 255, 255, 0.96);
+    border: 3px solid var(--emerald-700);
+    border-radius: 1.85rem;
+    padding: 1.65rem 1.75rem 1.35rem;
+    box-shadow: 0 24px 52px rgba(15, 23, 42, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  }
+  body.mode-hp .menu-container {
+    border-radius: 1.35rem;
+    padding: 1rem 0.9rem;
+  }
+  body.mode-hp .menu-hero {
+    margin-bottom: 0.85rem;
+  }
+  body.mode-hp .menu-hero h2 {
+    font-size: 1.18rem;
+    line-height: 1.25;
+  }
+  body.mode-hp .menu-hero p {
+    font-size: 0.8rem;
+  }
+  body.mode-hp .menu-card {
+    padding: 0.85rem 0.9rem;
+    gap: 0.55rem;
+    border-radius: 1.05rem;
+  }
+  body.mode-hp .menu-card-icon {
+    width: 2.4rem;
+    height: 2.4rem;
+    font-size: 1.3rem;
+    border-radius: 0.75rem;
+  }
+  body.mode-hp .menu-card h3 {
+    font-size: 0.96rem;
+  }
+  body.mode-hp .menu-card p {
+    font-size: 0.76rem;
+  }
+  body.mode-hp .menu-card-cta {
+    padding: 0.45rem 0.75rem;
+    font-size: 0.76rem;
+  }
+
+  .menu-hero {
+    text-align: center;
+    margin-bottom: 1.25rem;
+  }
+  .menu-hero h2 {
+    margin: 0.35rem 0 0.25rem;
+    font-size: clamp(1.35rem, 2.5vw, 1.9rem);
+    color: var(--slate-900);
+  }
+  .menu-hero p {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--slate-600);
+  }
+
+  .menu-cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1rem;
+  }
+  body.mode-hp .menu-cards-grid {
+    grid-template-columns: 1fr;
+  }
+  @media (max-width: 860px) {
+    .menu-cards-grid { grid-template-columns: 1fr; }
+  }
+
+  .menu-card {
+    background: #fff;
+    border: 2.5px solid var(--slate-200);
+    border-radius: 1.35rem;
+    padding: 1.15rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 0.8rem;
+    cursor: pointer;
+    text-align: left;
+    transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+    font-family: inherit;
+  }
+  .menu-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.15);
+  }
+  .menu-card.card-1 { border-color: #f59e0b; background: linear-gradient(180deg, #fffbeb 0%, #ffffff 45%); }
+  .menu-card.card-2 { border-color: #0284c7; background: linear-gradient(180deg, #f0f9ff 0%, #ffffff 45%); }
+  .menu-card.card-3 { border-color: #059669; background: linear-gradient(180deg, #ecfdf5 0%, #ffffff 45%); }
+
+  .menu-card-icon {
+    width: 3.1rem;
+    height: 3.1rem;
+    border-radius: 0.95rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.65rem;
+    box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.12);
+  }
+  .card-1 .menu-card-icon { background: #fef3c7; }
+  .card-2 .menu-card-icon { background: #e0f2fe; }
+  .card-3 .menu-card-icon { background: #d1fae5; }
+
+  .menu-card-tag {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    margin-bottom: 0.3rem;
+  }
+  .card-1 .menu-card-tag { background: #fde68a; color: #78350f; }
+  .card-2 .menu-card-tag { background: #bae6fd; color: #0c4a6e; }
+  .card-3 .menu-card-tag { background: #a7f3d0; color: #064e3b; }
+
+  .menu-card h3 {
+    margin: 0 0 0.35rem;
+    font-size: 1.08rem;
+    color: var(--slate-900);
+    line-height: 1.25;
+  }
+  .menu-card p {
+    margin: 0;
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--slate-600);
+    line-height: 1.45;
+  }
+  .menu-card-cta {
+    margin-top: 0.35rem;
+    padding: 0.55rem 0.85rem;
+    border-radius: 0.85rem;
+    font-size: 0.82rem;
+    font-weight: 900;
+    color: #fff;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .card-1 .menu-card-cta { background: #d97706; }
+  .card-2 .menu-card-cta { background: #0284c7; }
+  .card-3 .menu-card-cta { background: #059669; }
+
+  .menu-footer {
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 1.5px dashed var(--slate-200);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: var(--slate-600);
+  }
+
+  /* =====================================================================
+     PANEL KIRI (KONTROL & SLIDER) + PANEL KANAN (STATUS & JEMBATAN RUMUS)
+     ===================================================================== */
+  #panel-left {
+    position: fixed;
+    left: 0.75rem;
+    bottom: 0.75rem;
+    width: 370px;
+    max-width: 44vw;
+    background: rgba(255, 255, 255, 0.96);
+    border: 2.5px solid var(--emerald-700);
+    border-radius: 1.2rem;
+    box-shadow: 0 14px 32px rgba(15, 23, 42, 0.2);
+    z-index: 32;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    pointer-events: auto;
+    transition: width 0.2s ease;
+  }
+  #panel-left.panel-folded {
+    width: auto !important;
+    min-width: 0;
+    border-radius: 0.95rem;
+  }
+  #panel-left.panel-folded #panel-left-body {
+    display: none;
+  }
+  #panel-left.panel-folded #panel-left-icon,
+  #panel-left.panel-folded .panel-subtitle {
+    display: none;
+  }
+  #panel-left.panel-folded .panel-header {
+    padding: 0.38rem 0.65rem;
+    gap: 0.4rem;
+  }
+
+  .panel-header {
+    background: var(--emerald-700);
+    color: #fff;
+    padding: 0.55rem 0.8rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    cursor: pointer;
+  }
+  .panel-header-title {
+    font-size: 0.88rem;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    white-space: nowrap;
+  }
+  .panel-fold-btn {
+    background: rgba(6, 78, 59, 0.85);
+    color: #fff;
+    border: 1.5px solid rgba(255, 255, 255, 0.4);
+    border-radius: 0.6rem;
+    padding: 0.2rem 0.55rem;
+    font-size: 0.72rem;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  #panel-left-body {
+    padding: 0.65rem 0.75rem;
+    max-height: calc(100% - 5.4rem);
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  /* MODE HP / TABLET (1 KOLOM RESPONSIF) */
+  body.mode-hp #panel-left {
+    left: 0.5rem;
+    right: 0.5rem;
+    bottom: 0.5rem;
+    width: auto;
+    max-width: none;
+  }
+  body.mode-hp #panel-left.panel-folded {
+    right: auto;
+    width: auto !important;
+  }
+  body.mode-hp #panel-left-body {
+    max-height: 36vh;
+  }
+
+  /* KOTAK KANAN ATAS: STATUS & JEMBATAN RUMUS */
+  #right-hud-col {
+    position: fixed;
+    right: 0.75rem;
+    top: 4.5rem;
+    width: 390px;
+    max-width: 46vw;
+    z-index: 32;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    pointer-events: none;
+  }
+  #right-hud-col > * { pointer-events: auto; }
+  body.mode-hp #right-hud-col {
+    right: 0.5rem;
+    top: 5.1rem;
+    width: min(330px, 68vw);
+    max-width: none;
+  }
+
+  .status-card {
+    background: rgba(15, 23, 42, 0.82);
+    border: 2px solid rgba(251, 191, 36, 0.9);
+    border-radius: 1.1rem;
+    padding: 0.65rem 0.85rem;
+    color: #fff;
+    box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+  }
+  .status-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    margin-bottom: 0.25rem;
+  }
+  .status-tag {
+    font-size: 0.65rem;
+    font-weight: 900;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #fde047;
+  }
+  .status-title {
+    font-size: 0.94rem;
+    font-weight: 800;
+    color: #fef08a;
+    margin-bottom: 0.2rem;
+  }
+  .status-desc {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: #f8fafc;
+    line-height: 1.4;
+  }
+  .status-card {
+    align-self: flex-end;
+    width: 100%;
+  }
+  .status-card.folded {
+    width: fit-content !important;
+    padding: 0.32rem 0.6rem;
+    border-radius: 0.85rem;
+  }
+  .status-card.folded .status-card-head {
+    margin-bottom: 0;
+  }
+  .status-card.folded .status-tag-icon,
+  .status-card.folded .status-tag-extra {
+    display: none;
+  }
+  .status-card.folded .status-body { display: none; }
+
+  .bridge-card {
+    background: rgba(255, 255, 255, 0.96);
+    border: 2.5px solid var(--emerald-700);
+    border-radius: 1.1rem;
+    overflow: hidden;
+    box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2);
+  }
+  .bridge-head {
+    background: linear-gradient(90deg, #047857, #0f766e);
+    color: #fff;
+    padding: 0.5rem 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+  }
+  .bridge-body {
+    padding: 0.7rem;
+    max-height: 44vh;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+  }
+  .bridge-card {
+    align-self: flex-end;
+    width: 100%;
+  }
+  .bridge-card.folded {
+    width: fit-content !important;
+    border-radius: 0.9rem;
+  }
+  .bridge-card.folded .bridge-head {
+    padding: 0.35rem 0.6rem;
+    gap: 0.35rem;
+  }
+  .bridge-card.folded .bridge-icon,
+  .bridge-card.folded .bridge-heading-extra,
+  .bridge-card.folded #btn-reveal-formula,
+  .bridge-card.folded .bridge-body {
+    display: none !important;
+  }
+
+  .bridge-step {
+    border-radius: 0.85rem;
+    padding: 0.55rem 0.7rem;
+    border: 2px solid var(--slate-200);
+    background: var(--slate-50);
+  }
+  .bridge-step.step-2 { background: var(--emerald-50); border-color: #6ee7b7; }
+  .bridge-step.step-3 { background: var(--amber-50); border-color: #fcd34d; }
+  .step-label {
+    font-size: 0.66rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: var(--slate-600);
+    margin-bottom: 0.25rem;
+  }
+  .step-2 .step-label { color: var(--emerald-900); }
+  .step-3 .step-label { color: #92400e; }
+
+  .formula-box {
+    display: inline-block;
+    background: #fff;
+    border: 2px solid var(--emerald-600);
+    border-radius: 0.65rem;
+    padding: 0.25rem 0.65rem;
+    font-size: 0.95rem;
+    font-weight: 900;
+    color: var(--emerald-900);
+    margin-top: 0.25rem;
+  }
+
+  /* =====================================================================
+     KONTROL ZOOM & PAN KANAN BAWAH
+     ===================================================================== */
+  #zoom-cluster {
+    position: fixed;
+    right: 0.75rem;
+    bottom: 0.75rem;
+    z-index: 27;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.4rem;
+    pointer-events: auto;
+  }
+  #pan-controls {
+    display: grid;
+    grid-template-columns: repeat(3, 1.55rem);
+    grid-template-rows: repeat(3, 1.55rem);
+    gap: 2px;
+    opacity: 0.75;
+    transition: opacity 0.15s;
+  }
+  #pan-controls:hover { opacity: 1; }
+  .pan-btn {
+    background: rgba(255, 255, 255, 0.82);
+    border: 1.5px solid var(--slate-600);
+    border-radius: 0.45rem;
+    font-size: 0.7rem;
+    font-weight: 900;
+    color: var(--slate-900);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+  }
+  .pan-btn:active { transform: scale(0.92); background: #fff; }
+
+  #cluster-bottom-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .icon-square-btn {
+    width: 2.3rem;
+    height: 2.3rem;
+    border-radius: 0.75rem;
+    border: 2px solid #fff;
+    font-size: 1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 3px 8px rgba(15, 23, 42, 0.2);
+  }
+  #zoom-pill {
+    background: rgba(255, 255, 255, 0.88);
+    border: 2px solid var(--slate-300);
+    border-radius: 0.95rem;
+    padding: 0.25rem;
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
+  }
+  .zoom-btn {
+    width: 2rem;
+    height: 2rem;
+    border-radius: 0.65rem;
+    border: 0;
+    color: #fff;
+    font-size: 1.1rem;
+    font-weight: 900;
+    cursor: pointer;
+  }
+  #btn-zoom-reset {
+    border: 0;
+    background: var(--slate-100);
+    border-radius: 0.55rem;
+    padding: 0.3rem 0.5rem;
+    font-size: 0.74rem;
+    font-weight: 800;
+    color: var(--slate-800);
+    cursor: pointer;
+    min-width: 3rem;
+  }
+
+  /* =====================================================================
+     ELEMEN KONTROL FORM DI DALAM PANEL KIRI
+     ===================================================================== */
+  .ctrl-label {
+    font-size: 0.72rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    color: var(--emerald-900);
+    margin-bottom: 0.25rem;
+    display: block;
+  }
+  .ctrl-select {
+    width: 100%;
+    background: var(--emerald-50);
+    border: 2px solid var(--emerald-600);
+    border-radius: 0.75rem;
+    padding: 0.48rem 0.6rem;
+    font-size: 0.82rem;
+    font-weight: 800;
+    color: var(--slate-800);
+    font-family: inherit;
+    outline: none;
+  }
+  .slider-box {
+    background: var(--slate-50);
+    border: 1.5px solid var(--slate-200);
+    border-radius: 0.85rem;
+    padding: 0.55rem 0.65rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+  }
+  .slider-row-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.78rem;
+    font-weight: 800;
+    color: var(--slate-700);
+  }
+  .slider-val-badge {
+    background: var(--emerald-100);
+    color: var(--emerald-900);
+    padding: 0.12rem 0.5rem;
+    border-radius: 0.45rem;
+    font-weight: 900;
+  }
+  input[type="range"] {
+    width: 100%;
+    accent-color: var(--emerald-600);
+    cursor: pointer;
+    height: 1.2rem;
+  }
+  .btn-grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.45rem;
+  }
+  .action-btn {
+    padding: 0.62rem 0.7rem;
+    font-size: 0.8rem;
+    border-radius: 0.85rem;
+    color: #fff;
+  }
+  .bg-emerald { background: var(--emerald-600); }
+  .bg-amber { background: #d97706; }
+  .bg-amber-bright { background: var(--amber-400); color: var(--slate-950); }
+  .bg-sky { background: var(--sky-600); }
+  .bg-purple { background: var(--purple-700); }
+  .bg-slate { background: var(--slate-700); }
+
+  .toggle-pill {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    background: var(--emerald-50);
+    border: 1.5px solid #a7f3d0;
+    border-radius: 0.75rem;
+    padding: 0.42rem 0.6rem;
+    font-size: 0.76rem;
+    font-weight: 800;
+    color: var(--emerald-900);
+    cursor: pointer;
+  }
+  .toggle-pill input { width: 1rem; height: 1rem; accent-color: var(--emerald-600); cursor: pointer; }
+
+  .conclusion-box {
+    background: var(--amber-50);
+    border: 2px solid var(--amber-400);
+    border-radius: 0.85rem;
+    padding: 0.5rem 0.68rem;
+    font-size: 0.77rem;
+    font-weight: 800;
+    color: #78350f;
+    line-height: 1.38;
+  }
+
+  /* =====================================================================
+     MODAL INFO PENYUSUN & CAPAIAN PEMBELAJARAN
+     ===================================================================== */
+  #modal-info {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: rgba(2, 6, 23, 0.65);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+  }
+  .modal-card {
+    background: #fff;
+    border: 4px solid var(--amber-700);
+    border-radius: 1.5rem;
+    max-width: 32rem;
+    width: 100%;
+    padding: 1.25rem;
+    box-shadow: 0 24px 48px rgba(0, 0, 0, 0.32);
+    max-height: 85vh;
+    overflow-y: auto;
+  }
+  .modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1.5px solid var(--slate-200);
+    padding-bottom: 0.65rem;
+    margin-bottom: 0.8rem;
+  }
+
+
+</style>
+</head>
+<body class="mode-ifp">
+
+<!-- PANGGUNG 3D UTAMA (CANVAS 2D PROYEKSI 3D) -->
+<canvas id="stage-canvas"></canvas>
+
+<!-- HEADER ATAS -->
+<div id="top-hud">
+  <div id="left-header-col">
+    <div id="title-card" onclick="toggleTitleCard()" title="Klik untuk melipat/membuka kotak judul">
+      <div id="title-emblem">📐</div>
+      <div id="title-full-content" style="min-width:0;">
+        <div style="display:flex;align-items:center;gap:0.35rem;flex-wrap:wrap;">
+          <span class="badge-pill badge-red">Lab Maya • Kelas 5</span>
+        </div>
+        <div class="font-title" style="font-size:0.86rem;color:#0f172a;margin-top:0.15rem;">
+          Lab Maya Luas Bangun Datar
+        </div>
+      </div>
+      <span id="title-folded-label" class="font-title">Lab Maya Luas</span>
+      <button type="button" id="btn-fold-title" onclick="event.stopPropagation(); toggleTitleCard();" title="Lipat / Buka Kotak Judul">🔼</button>
+    </div>
+
+    <div id="quick-nav-bar">
+      <button class="nav-chip active" id="nav-menu" onclick="goToSection('menu')">🏠 Menu</button>
+      <button class="nav-chip" id="nav-part1" onclick="goToSection('part1')">1️⃣ Pengertian Luas</button>
+      <button class="nav-chip" id="nav-part2" onclick="goToSection('part2')">2️⃣ Perbandingan Benda</button>
+      <button class="nav-chip" id="nav-part3" onclick="goToSection('part3')">3️⃣ Luas Petak & Rumus</button>
+      <button class="nav-chip" id="nav-info" onclick="toggleInfoModal(true)" style="background:#e0f2fe;color:#0c4a6e;">📘 Info</button>
+    </div>
+  </div>
+
+  <div id="right-header-col">
+    <!-- DROPDOWN KAMERA -->
+    <div class="dropdown-wrap" id="wrap-cam">
+      <button class="dropdown-btn" onclick="toggleDropdown('menu-cam', event)">
+        <span id="cam-btn-icon">🎥</span>
+        <span id="cam-btn-label">Isometrik 3D</span>
+        <span style="font-size:0.65rem;color:#64748b;">▼</span>
+      </button>
+      <div class="dropdown-menu hidden" id="menu-cam">
+        <button class="dropdown-item selected" id="opt-cam-iso" onclick="setCameraMode('iso')">
+          <span>🎥 Tampilan Isometrik 3D</span><span>✓</span>
+        </button>
+        <button class="dropdown-item" id="opt-cam-top" onclick="setCameraMode('top')">
+          <span>🗺️ Tampilan Atas 2D</span><span></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- DROPDOWN MODE TAMPILAN (IFP/LAPTOP vs HP/TABLET) -->
+    <div class="dropdown-wrap" id="wrap-mode">
+      <button class="dropdown-btn mode-btn" onclick="toggleDropdown('menu-mode', event)">
+        <span id="mode-btn-icon">🖥️</span>
+        <span id="mode-btn-label">Mode PID / Laptop</span>
+        <span style="font-size:0.65rem;color:#64748b;">▼</span>
+      </button>
+      <div class="dropdown-menu mode-menu hidden" id="menu-mode">
+        <button class="dropdown-item selected" id="opt-mode-ifp" onclick="setDisplayMode('ifp')">
+          <span>🖥️ Mode PID / Laptop</span><span>✓</span>
+        </button>
+        <button class="dropdown-item" id="opt-mode-hp" onclick="setDisplayMode('hp')">
+          <span>📱 Mode HP / Tablet</span><span></span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- HALAMAN MENU UTAMA ("Menu Lab Maya Luas") -->
+<div id="home-menu-overlay">
+  <div class="menu-container">
+    <div id="menu-top-bar">
+      <button type="button" id="btn-home-nav" class="dropdown-btn" style="border-color:#059669;" onclick="goHomePage()">🏠 Home</button>
+      <div id="menu-mode-slot"></div>
+    </div>
+    <div class="menu-hero">
+      <h2 class="font-title">Lab Maya: Eksplorasi Konsep Luas Bangun Datar</h2>
+      <p>Pilih salah satu bagian di bawah ini untuk bereksplorasi bersama Pemandu Pramuka 3D!</p>
+    </div>
+
+    <div class="menu-cards-grid">
+      <button class="menu-card card-1" onclick="goToSection('part1')">
+        <div>
+          <div class="menu-card-icon">🟨</div>
+          <span class="menu-card-tag">Bagian 1</span>
+          <h3 class="font-title">Pengertian Luas (Konsep Permukaan Tertutup)</h3>
+          <p>Bandingkan langsung <strong>Aksi Keliling</strong> (menyusuri pagar tepi) dengan <strong>Aksi Luas</strong> (menutupi seluruh permukaan dengan ubin kuning).</p>
+        </div>
+        <div class="menu-card-cta">
+          <span>Mulai Eksplorasi</span>
+          <span>➡️</span>
+        </div>
+      </button>
+
+      <button class="menu-card card-2" onclick="goToSection('part2')">
+        <div>
+          <div class="menu-card-icon">📚</div>
+          <span class="menu-card-tag">Bagian 2</span>
+          <h3 class="font-title">Perbandingan Luas Benda Sehari-hari</h3>
+          <p>Bandingkan luas buku tulis, meja belajar, papan tulis, kertas origami, dan ubin lantai menggunakan <strong>petak satuan</strong> dan <strong>tumpuk 3D</strong>.</p>
+        </div>
+        <div class="menu-card-cta">
+          <span>Buka Pameran 3D</span>
+          <span>➡️</span>
+        </div>
+      </button>
+
+      <button class="menu-card card-3" onclick="goToSection('part3')">
+        <div>
+          <div class="menu-card-icon">✂️</div>
+          <span class="menu-card-tag">Bagian 3</span>
+          <h3 class="font-title">Menghitung Luas Petak & Jembatan Rumus</h3>
+          <p>Isi petak satuan dan jalankan animasi potong-geser 3D untuk menemukan rumus persegi, persegi panjang, segitiga, jajar genjang, belah ketupat, dan gabungan.</p>
+        </div>
+        <div class="menu-card-cta">
+          <span>Temukan Rumus</span>
+          <span>➡️</span>
+        </div>
+      </button>
+    </div>
+
+    <div class="menu-footer">
+      <span>💡 Tip: Gunakan tombol <strong>Tutup Rumus Awal</strong> untuk mode tanya jawab di kelas!</span>
+    </div>
+  </div>
+</div>
+
+<!-- PANEL KONTROL KIRI (MUNCUL DI BAGIAN 1, 2, 3) -->
+<div id="panel-left" class="hidden">
+  <div class="panel-header" onclick="toggleLeftPanel()">
+    <div class="panel-header-title">
+      <span id="panel-left-icon">📐</span>
+      <span id="panel-left-title">Kontrol Eksplorasi</span>
+    </div>
+    <button type="button" class="panel-fold-btn" id="btn-fold-left">🔽 Lipat</button>
+  </div>
+  <div id="panel-left-body" class="thin-scroll"></div>
+</div>
+
+<!-- KOLOM KANAN: STATUS PEMANDU PRAMUKA + JEMBATAN RUMUS 3 LANGKAH -->
+<div id="right-hud-col" class="hidden">
+  <div class="status-card" id="status-card">
+    <div class="status-card-head">
+      <span class="status-tag"><span class="status-tag-icon">🧭 </span>Pemandu</span>
+      <button type="button" class="panel-fold-btn" style="padding:0.1rem 0.45rem;font-size:0.65rem;" onclick="toggleStatusCard()">🔼</button>
+    </div>
+    <div class="status-body">
+      <div class="status-title font-title" id="status-title">Siap Bereksplorasi!</div>
+      <div class="status-desc" id="status-desc">Pilih aksi di panel kiri untuk melihat simulasi 3D.</div>
+    </div>
+  </div>
+
+  <div class="bridge-card hidden" id="bridge-card">
+    <div class="bridge-head">
+      <div style="font-weight:800;font-size:0.84rem;display:flex;align-items:center;gap:0.35rem;">
+        <span class="bridge-icon">🌉</span>
+        <span id="bridge-heading">Jembatan Rumus<span class="bridge-heading-extra"> 3 Langkah</span></span>
+      </div>
+      <div style="display:flex;align-items:center;gap:0.3rem;">
+        <button type="button" id="btn-reveal-formula" onclick="toggleFormulaReveal()" style="background:#fde047;color:#0f172a;border:0;border-radius:0.55rem;padding:0.2rem 0.5rem;font-size:0.7rem;font-weight:900;cursor:pointer;">🔓 Buka Rumus</button>
+        <button type="button" onclick="toggleBridgeFold()" id="btn-fold-bridge" class="panel-fold-btn" style="padding:0.15rem 0.45rem;font-size:0.68rem;">🔼</button>
+      </div>
+    </div>
+    <div class="bridge-body thin-scroll">
+      <div class="bridge-step">
+        <div class="step-label">Langkah 1 • Pengamatan Petak / Bentuk</div>
+        <div id="bridge-step1" style="font-weight:800;color:#1e293b;"></div>
+      </div>
+
+      <div id="bridge-hidden-prompt" class="hidden" style="background:#fffbeb;border:2px dashed #f59e0b;border-radius:0.85rem;padding:0.75rem;text-align:center;">
+        <div style="font-weight:900;color:#78350f;margin-bottom:0.25rem;">❓ Langkah 2 & 3 Disembunyikan (Mode Tanya Jawab)</div>
+        <div style="font-size:0.76rem;font-weight:700;color:#92400e;margin-bottom:0.5rem;">Ajak siswa memprediksi perkalian atau luasnya sebelum membuka rumus!</div>
+        <button type="button" class="btn-3d bg-emerald" style="padding:0.4rem 0.9rem;font-size:0.76rem;color:#fff;" onclick="toggleFormulaReveal()">🔓 Buka Rumus & Hasil</button>
+      </div>
+
+      <div id="bridge-revealed-wrap" style="display:flex;flex-direction:column;gap:0.5rem;">
+        <div class="bridge-step step-2">
+          <div class="step-label">Langkah 2 • Proses Perkalian / Transformasi</div>
+          <div id="bridge-step2" style="font-weight:800;color:#064e3b;"></div>
+        </div>
+        <div class="bridge-step step-3">
+          <div class="step-label">Langkah 3 • Kesimpulan Rumus Akhir</div>
+          <div id="bridge-step3" style="font-weight:800;color:#0f172a;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- KONTROL PANAH GESER + SUARA + ZOOM KANAN BAWAH -->
+<div id="zoom-cluster" class="hidden">
+  <div id="pan-controls" title="Geser posisi bidang (bisa pakai tombol panah keyboard, Spasi = tengah)">
+    <span></span>
+    <button type="button" class="pan-btn" onclick="nudgePan(0, -28)" title="Geser Atas">▲</button>
+    <span></span>
+    <button type="button" class="pan-btn" onclick="nudgePan(-28, 0)" title="Geser Kiri">◀</button>
+    <button type="button" class="pan-btn" style="border-radius:999px;" onclick="resetCameraView()" title="Posisi Awal (Spasi)">●</button>
+    <button type="button" class="pan-btn" onclick="nudgePan(28, 0)" title="Geser Kanan">▶</button>
+    <span></span>
+    <button type="button" class="pan-btn" onclick="nudgePan(0, 28)" title="Geser Bawah">▼</button>
+    <span></span>
+  </div>
+  <div id="cluster-bottom-row">
+    <button type="button" id="btn-sound" class="icon-square-btn" style="background:#059669;color:#fff;" onclick="toggleSound()" title="Aktifkan/Matikan Efek Suara">🔊</button>
+    <div id="zoom-pill">
+      <button type="button" class="zoom-btn" style="background:#d97706;" onclick="stepZoom(-0.15)" title="Perkecil">−</button>
+      <button type="button" id="btn-zoom-reset" onclick="resetZoom()" title="Reset Zoom 100%">100%</button>
+      <button type="button" class="zoom-btn" style="background:#059669;" onclick="stepZoom(0.15)" title="Perbesar">+</button>
+    </div>
+  </div>
+</div>
+
+
+
+<!-- MODAL INFO PENYUSUN & PANDUAN -->
+<div id="modal-info" class="hidden" onclick="if(event.target===this) toggleInfoModal(false)">
+  <div class="modal-card">
+    <div class="modal-header">
+      <div style="display:flex;align-items:center;gap:0.5rem;">
+        <span style="font-size:1.4rem;">📘</span>
+        <h2 class="font-title" style="margin:0;font-size:1.15rem;color:#0f172a;">Informasi Lab Maya Luas</h2>
+      </div>
+      <button type="button" onclick="toggleInfoModal(false)" style="border:0;background:#e2e8f0;border-radius:0.65rem;padding:0.3rem 0.7rem;font-weight:800;cursor:pointer;">✕ Tutup</button>
+    </div>
+    <div style="font-size:0.84rem;line-height:1.55;color:#334155;display:flex;flex-direction:column;gap:0.65rem;">
+      <div style="background:#ecfdf5;border:1.5px solid #6ee7b7;border-radius:0.9rem;padding:0.75rem;font-size:0.8rem;">
+        <strong style="color:#065f46;">Kegunaan Aplikasi:</strong>
+        <p style="margin:0.3rem 0 0;"><strong>Lab Maya Luas</strong> adalah laboratorium 3D interaktif untuk memahami konsep <strong>luas</strong> sebagai banyaknya petak satuan yang menutupi permukaan bidang, membandingkan luas benda, serta menemukan rumus luas bangun datar lewat animasi potong-geser.</p>
+      </div>
+      <div style="background:#fffbeb;border:1.5px solid #fcd34d;border-radius:0.9rem;padding:0.75rem;font-size:0.78rem;">
+        <strong style="color:#92400e;">Petunjuk Petualangan:</strong>
+        <ol style="margin:0.35rem 0 0;padding-left:1.2rem;display:flex;flex-direction:column;gap:0.3rem;">
+          <li>Gunakan menu atas atau kartu utama untuk menjelajahi <strong>Bagian 1</strong> (Konsep Luas), <strong>Bagian 2</strong> (Bandingkan Luas), dan <strong>Bagian 3</strong> (Luas Petak &amp; Rumus), serta atur sudut pandang lewat tombol <strong>Kamera</strong>.</li>
+          <li><strong>Bagian 1:</strong> Coba simulasi pada bangun <strong>Persegi Panjang</strong> dan <strong>Segitiga</strong> hingga muncul tanda centang hijau (<strong>✅</strong>).</li>
+          <li><strong>Bagian 2:</strong> Selesaikan masing-masing 1 sesi percobaan <strong>Ukur Petak Satuan</strong> dan <strong>Tumpuk Benda</strong> hingga bertanda <strong>✅</strong>.</li>
+          <li><strong>Bagian 3:</strong> Coba <strong>semua 10 bangun datar</strong> yang tersedia hingga semuanya bertanda <strong>✅</strong> untuk membuka <strong>Sertifikat &amp; Lencana Lab Maya Luas</strong>.</li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/**********************************************************************
+ * 0. AUDIO SINTETIS WEB AUDIO API (OFFLINE, TANPA FILE EKSTERNAL)
+ **********************************************************************/
+let audioCtx = null;
+let soundEnabled = true;
+
+function ensureAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) audioCtx = new AC();
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  const btn = document.getElementById('btn-sound');
+  btn.textContent = soundEnabled ? '🔊' : '🔇';
+  btn.style.background = soundEnabled ? '#059669' : '#64748b';
+  if (soundEnabled) { ensureAudio(); playTone(587.33, 0.12, 'sine', 0.14); }
+}
+
+function playTone(freq, dur = 0.14, type = 'sine', vol = 0.12, delay = 0) {
+  if (!soundEnabled) return;
+  ensureAudio();
+  if (!audioCtx) return;
+  const t = audioCtx.currentTime + delay;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t);
+  gain.gain.setValueAtTime(0.0001, t);
+  gain.gain.linearRampToValueAtTime(vol, t + 0.015);
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start(t);
+  osc.stop(t + dur + 0.02);
+}
+
+function playTilePop(idx) {
+  const scale = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0, 987.77, 1046.5];
+  playTone(scale[idx % scale.length], 0.11, 'triangle', 0.09);
+}
+
+function playSliceSound() {
+  playTone(740, 0.09, 'sawtooth', 0.07, 0);
+  playTone(520, 0.14, 'triangle', 0.09, 0.07);
+}
+
+function playSuccessFanfare() {
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => playTone(f, 0.22, 'triangle', 0.14, i * 0.1));
+}
+
+/**********************************************************************
+ * 1. STATE APLIKASI & KONFIGURASI BENDA / BANGUN DATAR
+ **********************************************************************/
+const OBJECTS_DB = {
+  buku: { id: 'buku', name: 'Permukaan Buku Tulis', w: 4, h: 3, color: '#38bdf8', edge: '#0284c7', icon: '📓', detail: 'Garis-garis sampul buku tulis' },
+  meja: { id: 'meja', name: 'Permukaan Meja Belajar', w: 6, h: 4, color: '#fbbf24', edge: '#b45309', icon: '🪑', detail: 'Papan kayu meja belajar siswa' },
+  papan: { id: 'papan', name: 'Permukaan Papan Tulis', w: 8, h: 4, color: '#10b981', edge: '#065f46', icon: '🧑‍🏫', detail: 'Papan tulis hijau kelas' },
+  origami: { id: 'origami', name: 'Permukaan Kertas Origami', w: 3, h: 3, color: '#fb7185', edge: '#be123c', icon: '🟥', detail: 'Kertas lipat warna merah muda' },
+  ubin: { id: 'ubin', name: 'Permukaan Ubin Lantai', w: 4, h: 4, color: '#e2e8f0', edge: '#64748b', icon: '⬜', detail: 'Ubin keramik lantai kelas' }
+};
+
+const appState = {
+  section: 'menu', // 'menu' | 'part1' | 'part2' | 'part3'
+  displayMode: 'ifp', // 'ifp' | 'hp'
+  cameraMode: 'iso', // 'iso' | 'top'
+  hideFormula: true,
+  formulaRevealed: false,
+
+  // Kamera 3D
+  camYaw: 0.56,
+  camPitch: 0.72,
+  targetYaw: 0.56,
+  targetPitch: 0.72,
+  zoom: 1.0,
+  targetZoom: 1.0,
+  baseFitZoom: 1.0,
+  panX: 0,
+  panY: 0,
+  targetPanX: 0,
+  targetPanY: 0,
+
+  // Animasi global & Tokoh Pramuka
+  time: 0,
+  scout: { x: -3, z: 2.5, rotY: 0, walking: false, walkPhase: 0, pointing: false, celebrating: false, jumpY: 0 },
+
+  // Bagian 1
+  p1: {
+    shape: 'persegi_panjang', // 'persegi_panjang' | 'segitiga'
+    w: 5, h: 4,
+    a: 6, t: 4,
+    mode: 'idle', // 'idle' | 'perimeter' | 'area' | 'done_perim' | 'done_area'
+    progress: 0,
+    tileCount: 0,
+    lastTileSound: -1,
+    triCells: null
+  },
+
+  // Bagian 2
+  p2: {
+    itemA: 'buku',
+    itemB: 'meja',
+    gridActive: false,
+    gridProgress: 0,
+    overlayActive: false,
+    overlayProgress: 0,
+    lastSoundCount: -1
+  },
+
+  // Bagian 3
+  p3: {
+    shape: 'persegi', // 'persegi' | 'persegi_panjang' | 'segitiga' | 'jajar_genjang' | 'belah_ketupat' | 'gabungan'
+    s: 4,
+    p: 6,
+    l: 4,
+    a: 6,
+    t: 4,
+    d1: 6,
+    d2: 4,
+    ngonN: 5,
+    ngonS: 3,
+    compVariant: 'L', // 'L' | 'rumah' | 'T'
+    tileAnimActive: false,
+    tileProgress: 0,
+    lastTileIdx: -1,
+    proofAnimActive: false,
+    proofProgress: 0,
+    proofDone: false
+  }
+};
+
+/**********************************************************************
+ * 2. ENGINE PROYEKSI 3D CANVAS 2D (RINGAN & 60 FPS OFFLINE)
+ **********************************************************************/
+const canvas = document.getElementById('stage-canvas');
+const ctx = canvas.getContext('2d');
+let viewW = window.innerWidth;
+let viewH = window.innerHeight;
+let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+function resizeCanvas() {
+  viewW = window.innerWidth;
+  viewH = window.innerHeight;
+  dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.floor(viewW * dpr);
+  canvas.height = Math.floor(viewH * dpr);
+  canvas.style.width = viewW + 'px';
+  canvas.style.height = viewH + 'px';
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function getFreeStageRect() {
+  let l = 12, t = 58, r = viewW - 12, b = viewH - 16;
+  const topHud = document.getElementById('top-hud');
+  if (topHud) {
+    const tr = topHud.getBoundingClientRect();
+    if (tr.height > 0) t = Math.max(t, tr.bottom + 10);
+  }
+  const panelLeft = document.getElementById('panel-left');
+  if (panelLeft && !panelLeft.classList.contains('hidden')) {
+    const pr = panelLeft.getBoundingClientRect();
+    if (pr.width > 0 && pr.height > 0) {
+      if (appState.displayMode === 'hp') {
+        if (!panelLeft.classList.contains('panel-folded')) {
+          b = Math.min(b, pr.top - 10);
+        } else {
+          b = Math.min(b, pr.top - 6);
+        }
+      } else {
+        if (!panelLeft.classList.contains('panel-folded')) {
+          l = Math.max(l, pr.right + 14);
+        }
+      }
+    }
+  }
+  const statusCard = document.getElementById('status-card');
+  const bridgeCard = document.getElementById('bridge-card');
+  const statusOpen = statusCard && !statusCard.classList.contains('folded');
+  const bridgeOpen = bridgeCard && !bridgeCard.classList.contains('hidden') && !bridgeCard.classList.contains('folded');
+  const rightCol = document.getElementById('right-hud-col');
+  if (rightCol && !rightCol.classList.contains('hidden')) {
+    const rr = rightCol.getBoundingClientRect();
+    if (rr.width > 0 && rr.height > 0) {
+      if (appState.displayMode === 'hp') {
+        if (statusOpen || bridgeOpen) {
+          t = Math.max(t, rr.bottom + 10);
+        } else {
+          t = Math.max(t, rr.bottom + 6);
+        }
+      } else if (statusOpen || bridgeOpen) {
+        r = Math.min(r, rr.left - 14);
+      }
+    }
+  }
+  const zoomCl = document.getElementById('zoom-cluster');
+  if (zoomCl && !zoomCl.classList.contains('hidden')) {
+    const zr = zoomCl.getBoundingClientRect();
+    if (zr.height > 0 && appState.displayMode !== 'hp') {
+      b = Math.min(b, viewH - 20);
+    }
+  }
+  if (r - l < 180) { l = 16; r = viewW - 16; }
+  if (b - t < 160) { t = 64; b = viewH - 24; }
+  return { l, t, r, b, w: r - l, h: b - t, cx: (l + r) * 0.5, cy: (t + b) * 0.5 };
+}
+
+function getCurrentSceneBounds() {
+  if (appState.section === 'part1') {
+    if (appState.p1.shape === 'segitiga') {
+      return { w: appState.p1.a + 3.2, h: appState.p1.t + 2.8 };
+    }
+    return { w: appState.p1.w + 3.2, h: appState.p1.h + 2.8 };
+  }
+  if (appState.section === 'part2') {
+    const a = OBJECTS_DB[appState.p2.itemA];
+    const b = OBJECTS_DB[appState.p2.itemB];
+    const totalW = (a.w + b.w) * 0.84 + 3.4;
+    const maxH = Math.max(a.h, b.h) * 0.84 + 3.0;
+    return { w: totalW, h: maxH };
+  }
+  if (appState.section === 'part3') {
+    const p3 = appState.p3;
+    if (p3.shape === 'persegi') return { w: p3.s + 3.8, h: p3.s + 2.8 };
+    if (p3.shape === 'persegi_panjang') return { w: p3.p + 3.8, h: p3.l + 2.8 };
+    if (p3.shape === 'segitiga') return { w: p3.a + 3.8, h: p3.t + 3.0 };
+    if (p3.shape === 'jajar_genjang') return { w: p3.a + 6.0, h: p3.t + 3.0 };
+    if (p3.shape === 'belah_ketupat' || p3.shape === 'layang_layang') return { w: p3.d1 + 4.2, h: p3.d2 + 3.0 };
+    if (p3.shape === 'segi_n') {
+      const R = p3.ngonS / (2 * Math.sin(Math.PI / p3.ngonN));
+      return { w: R * 2 + 4.0, h: R * 2 + 3.2 };
+    }
+    if (p3.shape === 'gabungan') return { w: 9.8, h: 7.4 };
+  }
+  return { w: 7.5, h: 6.5 };
+}
+
+function autoFitStageZoom(immediate = false) {
+  if (appState.section === 'menu') return;
+  const free = getFreeStageRect();
+  const bounds = getCurrentSceneBounds();
+  const baseUnit = Math.min(viewW, viewH) * 0.056;
+  if (baseUnit <= 0) return;
+
+  const panelLeft = document.getElementById('panel-left');
+  const statusCard = document.getElementById('status-card');
+  const bothFolded = panelLeft && panelLeft.classList.contains('panel-folded') &&
+                     statusCard && statusCard.classList.contains('folded');
+  if (bothFolded) {
+    appState.targetPanX = 0;
+    appState.targetPanY = 0;
+  }
+
+  // Hitung faktor zoom ideal agar bangun tampil besar namun tetap aman di dalam area kosong
+  const pitchFactor = appState.cameraMode === 'top' ? 1.0 : 0.88;
+  const fillW = bothFolded ? 0.90 : 0.86;
+  const fillH = bothFolded ? 0.88 : 0.84;
+  const maxZ = bothFolded ? 2.55 : 2.25;
+  const zoomW = (free.w * fillW) / (bounds.w * baseUnit);
+  const zoomH = (free.h * fillH) / (bounds.h * baseUnit * pitchFactor);
+  const ideal = Math.max(0.68, Math.min(maxZ, Math.min(zoomW, zoomH)));
+
+  appState.baseFitZoom = ideal;
+  appState.targetZoom = ideal;
+  if (immediate) appState.zoom = ideal;
+  const rst = document.getElementById('btn-zoom-reset');
+  if (rst) rst.textContent = '100%';
+}
+
+function getStageCenterOffset() {
+  if (appState.section === 'menu') return { cx: viewW * 0.5, cy: viewH * 0.58 };
+  const free = getFreeStageRect();
+  return {
+    cx: free.cx + appState.panX,
+    cy: free.cy + appState.panY
+  };
+}
+
+function project3D(x, y, z) {
+  const cy = Math.cos(appState.camYaw), sy = Math.sin(appState.camYaw);
+  const cp = Math.cos(appState.camPitch), sp = Math.sin(appState.camPitch);
+
+  // Putar Y (yaw)
+  const rx = x * cy - z * sy;
+  const rz = x * sy + z * cy;
+
+  // Putar X (pitch)
+  const ry = y * cp + rz * sp;
+  const depth = rz * cp - y * sp;
+
+  const baseUnit = Math.min(viewW, viewH) * 0.056 * appState.zoom;
+  const persp = 1 / (1 + depth * 0.022);
+  const { cx, cy: centerY } = getStageCenterOffset();
+
+  return {
+    sx: cx + rx * baseUnit * persp,
+    sy: centerY - ry * baseUnit * persp,
+    depth: depth,
+    scale: baseUnit * persp
+  };
+}
+
+function drawPoly3D(pts3D, fill, stroke = null, lineWidth = 1.5, alpha = 1) {
+  if (!pts3D.length) return;
+  const pts2D = pts3D.map(p => project3D(p.x, p.y || 0, p.z));
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.beginPath();
+  ctx.moveTo(pts2D[0].sx, pts2D[0].sy);
+  for (let i = 1; i < pts2D.length; i++) ctx.lineTo(pts2D[i].sx, pts2D[i].sy);
+  ctx.closePath();
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = lineWidth; ctx.lineJoin = 'round'; ctx.stroke(); }
+  ctx.restore();
+  return pts2D;
+}
+
+
+function drawArrow3D(fromPt, toPt, color = '#0f172a', width = 2.4) {
+  const a = project3D(fromPt.x, fromPt.y || 0, fromPt.z);
+  const b = project3D(toPt.x, toPt.y || 0, toPt.z);
+  const ang = Math.atan2(b.sy - a.sy, b.sx - a.sx);
+  const headLen = 9;
+  ctx.save();
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(a.sx, a.sy);
+  ctx.lineTo(b.sx, b.sy);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(b.sx, b.sy);
+  ctx.lineTo(b.sx - headLen * Math.cos(ang - 0.45), b.sy - headLen * Math.sin(ang - 0.45));
+  ctx.lineTo(b.sx - headLen * Math.cos(ang + 0.45), b.sy - headLen * Math.sin(ang + 0.45));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawLine3D(p1, p2, color = '#0f172a', width = 2, dashed = false, alpha = 1) {
+  const a = project3D(p1.x, p1.y || 0, p1.z);
+  const b = project3D(p2.x, p2.y || 0, p2.z);
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = width;
+  ctx.lineCap = 'round';
+  if (dashed) ctx.setLineDash([7, 5]);
+  ctx.beginPath();
+  ctx.moveTo(a.sx, a.sy);
+  ctx.lineTo(b.sx, b.sy);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function drawSlab3D(ptsXZ, height, topColor, sideColor, strokeColor = '#1e293b', yBase = 0, alpha = 1) {
+  const n = ptsXZ.length;
+  // Gambar sisi samping yang menghadap kamera (back-face culling sederhana berbasis posisi layar)
+  const topPts = ptsXZ.map(p => ({ x: p.x, y: yBase + height, z: p.z }));
+  const botPts = ptsXZ.map(p => ({ x: p.x, y: yBase, z: p.z }));
+
+  if (height > 0.005) {
+    const sideFaces = [];
+    for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n;
+      const midZ = (project3D(topPts[i].x, topPts[i].y, topPts[i].z).depth +
+                    project3D(topPts[j].x, topPts[j].y, topPts[j].z).depth) * 0.5;
+      sideFaces.push({ i, j, depth: midZ });
+    }
+    sideFaces.sort((a, b) => a.depth - b.depth);
+    sideFaces.forEach(f => {
+      drawPoly3D([botPts[f.i], botPts[f.j], topPts[f.j], topPts[f.i]], sideColor, strokeColor, 1, alpha);
+    });
+  }
+  drawPoly3D(topPts, topColor, strokeColor, 1.6, alpha);
+}
+
+let pendingLabels = [];
+
+function drawLabel3D(text, x, y, z, bg = '#475569', fg = '#ffffff', border = '#fbbf24', fontSize = 12) {
+  pendingLabels.push({ text, x, y, z, bg, fg, border, fontSize });
+}
+
+function flushPendingLabels() {
+  for (let i = 0; i < pendingLabels.length; i++) {
+    const lb = pendingLabels[i];
+    const p = project3D(lb.x, lb.y, lb.z);
+    ctx.save();
+    ctx.font = `800 ${lb.fontSize}px "Segoe UI", system-ui, sans-serif`;
+    const w = ctx.measureText(lb.text).width + 14;
+    const h = lb.fontSize + 10;
+    const rx = p.sx - w / 2;
+    const ry = p.sy - h / 2;
+    ctx.fillStyle = lb.bg;
+    ctx.strokeStyle = lb.border;
+    ctx.lineWidth = 2;
+    roundRectPath(ctx, rx, ry, w, h, 8);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = lb.fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(lb.text, p.sx, p.sy + 0.5);
+    ctx.restore();
+  }
+  pendingLabels = [];
+}
+
+
+function drawClippedGrid3D(polyXZ, yPlane, xMin, xMax, zMin, zMax, fillCol, strokeCol, maxShown = 999, showNumbers = false, numColor = '#713f12') {
+  const pts2D = polyXZ.map(p => project3D(p.x, yPlane, p.z));
+  if (pts2D.length < 3) return;
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(pts2D[0].sx, pts2D[0].sy);
+  for (let i = 1; i < pts2D.length; i++) ctx.lineTo(pts2D[i].sx, pts2D[i].sy);
+  ctx.closePath();
+  ctx.clip();
+
+  let idx = 0;
+  for (let gz = Math.floor(zMin); gz < Math.ceil(zMax); gz++) {
+    for (let gx = Math.floor(xMin); gx < Math.ceil(xMax); gx++) {
+      if (idx < maxShown) {
+        const cellPts = [
+          project3D(gx + 0.03, yPlane, gz + 0.03),
+          project3D(gx + 0.97, yPlane, gz + 0.03),
+          project3D(gx + 0.97, yPlane, gz + 0.97),
+          project3D(gx + 0.03, yPlane, gz + 0.97)
+        ];
+        ctx.beginPath();
+        ctx.moveTo(cellPts[0].sx, cellPts[0].sy);
+        for (let k = 1; k < 4; k++) ctx.lineTo(cellPts[k].sx, cellPts[k].sy);
+        ctx.closePath();
+        if (fillCol) { ctx.fillStyle = fillCol; ctx.fill(); }
+        if (strokeCol) { ctx.strokeStyle = strokeCol; ctx.lineWidth = 1.25; ctx.stroke(); }
+
+        if (showNumbers) {
+          const mp = project3D(gx + 0.5, yPlane, gz + 0.5);
+          ctx.fillStyle = numColor;
+          ctx.font = '800 10px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(idx + 1), mp.sx, mp.sy);
+        }
+      }
+      idx++;
+    }
+  }
+  ctx.restore();
+}
+
+function roundRectPath(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.lineTo(x + w - r, y);
+  c.quadraticCurveTo(x + w, y, x + w, y + r);
+  c.lineTo(x + w, y + h - r);
+  c.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  c.lineTo(x + r, y + h);
+  c.quadraticCurveTo(x, y + h, x, y + h - r);
+  c.lineTo(x, y + r);
+  c.quadraticCurveTo(x, y, x + r, y);
+  c.closePath();
+}
+
+/**********************************************************************
+ * 3. MENGGAMBAR LINGKUNGAN & TOKOH PRAMUKA 3D
+ **********************************************************************/
+function drawEnvironment() {
+  // Langit & rumput lembut
+  const grad = ctx.createLinearGradient(0, 0, 0, viewH);
+  grad.addColorStop(0, '#38bdf8');
+  grad.addColorStop(0.42, '#bae6fd');
+  grad.addColorStop(0.55, '#86efac');
+  grad.addColorStop(1, '#4ade80');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, viewW, viewH);
+
+  // Awan lembut hanya di langit pada tampilan 3D (tidak tampil pada tampilan Atas 2D)
+  if (appState.cameraMode !== 'top') {
+    const cloudX = ((appState.time * 12) % (viewW + 240)) - 120;
+    drawCloud(cloudX, viewH * 0.14, 1.0);
+    drawCloud((cloudX + viewW * 0.45) % (viewW + 240) - 120, viewH * 0.1, 0.8);
+    drawCloud((cloudX + viewW * 0.78) % (viewW + 240) - 120, viewH * 0.17, 0.9);
+  } else {
+    ctx.fillStyle = '#4ade80';
+    ctx.fillRect(0, 0, viewW, viewH);
+  }
+
+  // Lantai rumput berpetak besar (solid tidak transparan)
+  drawPoly3D([
+    { x: -12, y: 0, z: -10 }, { x: 12, y: 0, z: -10 },
+    { x: 12, y: 0, z: 10 }, { x: -12, y: 0, z: 10 }
+  ], '#4ade80', null);
+
+  for (let gx = -10; gx <= 10; gx++) {
+    drawLine3D({ x: gx, y: 0.002, z: -8 }, { x: gx, y: 0.002, z: 8 }, 'rgba(6, 95, 70, 0.16)', 1);
+  }
+  for (let gz = -8; gz <= 8; gz++) {
+    drawLine3D({ x: -10, y: 0.002, z: gz }, { x: 10, y: 0.002, z: gz }, 'rgba(6, 95, 70, 0.16)', 1);
+  }
+}
+
+function drawCloud(x, y, s) {
+  ctx.save();
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+  ctx.beginPath();
+  ctx.arc(x, y, 22 * s, 0, Math.PI * 2);
+  ctx.arc(x + 22 * s, y - 6 * s, 26 * s, 0, Math.PI * 2);
+  ctx.arc(x + 48 * s, y, 20 * s, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawScout3D(x, y, z, rotY, opts = {}) {
+  const pFoot = project3D(x, y, z);
+  const s = Math.max(0.45, pFoot.scale / 34); // skala proporsional dengan zoom kamera
+  const walk = opts.walkPhase || 0;
+  const isWalking = opts.walking || false;
+  const celebrating = opts.celebrating || false;
+  const pointing = opts.pointing || false;
+
+  ctx.save();
+  ctx.translate(pFoot.sx, pFoot.sy);
+  ctx.scale(s, s);
+
+  // Bayangan kontak di lantai
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 16, 7, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  const bounce = isWalking ? Math.abs(Math.sin(walk * 2)) * 3.5 : (celebrating ? Math.abs(Math.sin(appState.time * 7)) * 10 : Math.sin(appState.time * 3) * 1.2);
+  ctx.translate(0, -bounce);
+
+  // Arah hadap kiri/kanan sederhana
+  const faceDir = Math.sin(rotY - appState.camYaw) >= 0 ? 1 : -1;
+  const legSwing = isWalking ? Math.sin(walk) * 6 : 0;
+  const armSwing = isWalking ? Math.sin(walk) * 7 : 0;
+
+  // Ransel Pramuka (di belakang)
+  ctx.fillStyle = '#3f6212';
+  ctx.strokeStyle = '#1e293b';
+  ctx.lineWidth = 1.6;
+  roundRectPath(ctx, -11 * faceDir - 6, -42, 12, 20, 4);
+  ctx.fill();
+  ctx.stroke();
+
+  // Kaki Kiri & Kanan (Celana coklat tua Pramuka)
+  [-4.5, 4.5].forEach((lx, idx) => {
+    const off = idx === 0 ? legSwing : -legSwing;
+    ctx.fillStyle = '#5b3a22';
+    ctx.strokeStyle = '#2b190d';
+    ctx.lineWidth = 1.5;
+    roundRectPath(ctx, lx - 4, -22 + off * 0.3, 8, 17, 3);
+    ctx.fill();
+    ctx.stroke();
+    // Sepatu hitam
+    ctx.fillStyle = '#0f172a';
+    roundRectPath(ctx, lx - 4.5, -6 + off * 0.3, 9.5, 6, 2.5);
+    ctx.fill();
+  });
+
+  // Badan / Baju Pramuka coklat muda
+  ctx.fillStyle = '#d6ab7e';
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 1.6;
+  roundRectPath(ctx, -11, -46, 22, 25, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  // Sabuk hitam & kepala gesper kuning
+  ctx.fillStyle = '#18181b';
+  ctx.fillRect(-11, -24, 22, 4);
+  ctx.fillStyle = '#facc15';
+  ctx.fillRect(-3, -24.5, 6, 5);
+
+  // Saku dada
+  ctx.fillStyle = '#c29263';
+  ctx.fillRect(-8, -38, 6, 6);
+  ctx.fillRect(2, -38, 6, 6);
+
+  // Setangan Leher / Hasduk Merah Putih + Ring Kuning
+  ctx.fillStyle = '#dc2626';
+  ctx.beginPath();
+  ctx.moveTo(-7, -46);
+  ctx.lineTo(7, -46);
+  ctx.lineTo(2, -33);
+  ctx.lineTo(-2, -33);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(-4.5, -45);
+  ctx.lineTo(4.5, -45);
+  ctx.lineTo(0, -35);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.arc(0, -40, 2.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Lengan Kiri (rotasi positif mengarah keluar ke kiri sehingga selalu terlihat jelas)
+  const leftArmRot = celebrating ? 2.15 - Math.sin(appState.time * 5) * 0.12 : (pointing ? 0.85 : 0.22 + armSwing * 0.06);
+  ctx.save();
+  ctx.translate(-12, -42);
+  ctx.rotate(leftArmRot);
+  ctx.fillStyle = '#d6ab7e';
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 1.2;
+  roundRectPath(ctx, -3, 0, 6, 9, 2.5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#f8cfa9';
+  roundRectPath(ctx, -2.5, 8, 5, 9, 2.5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 17.5, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  // Lengan Kanan (+ bendera merah putih berdiri tegak & bergoyang kiri-kanan saat selebrasi)
+  const rightArmRot = celebrating ? -2.35 + Math.sin(appState.time * 5) * 0.12 : -0.22 - armSwing * 0.06;
+  ctx.save();
+  ctx.translate(12, -42);
+  ctx.rotate(rightArmRot);
+  ctx.fillStyle = '#d6ab7e';
+  ctx.strokeStyle = '#78350f';
+  ctx.lineWidth = 1.2;
+  roundRectPath(ctx, -3, 0, 6, 9, 2.5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#f8cfa9';
+  roundRectPath(ctx, -2.5, 8, 5, 9, 2.5);
+  ctx.fill();
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(0, 17.5, 3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  if (celebrating) {
+    // Kembalikan orientasi ke tegak lurus lalu ayun ke kiri dan kanan berulang
+    ctx.save();
+    ctx.translate(0, 14);
+    ctx.rotate(-rightArmRot + Math.sin(appState.time * 6) * 0.24);
+    ctx.strokeStyle = '#854d0e';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(0, 4);
+    ctx.lineTo(0, -34);
+    ctx.stroke();
+    ctx.fillStyle = '#dc2626';
+    ctx.fillRect(0, -34, 20, 6.5);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, -27.5, 20, 6.5);
+    ctx.strokeStyle = '#94a3b8';
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(0, -34, 20, 13);
+    ctx.restore();
+  }
+  ctx.restore();
+
+  // Kepala
+  ctx.fillStyle = '#f8cfa9';
+  ctx.strokeStyle = '#9a6b42';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.arc(0, -58, 12.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+
+  // Pipi merona & mata ramah
+  ctx.fillStyle = 'rgba(244, 151, 142, 0.55)';
+  ctx.beginPath();
+  ctx.arc(-6, -55, 2.4, 0, Math.PI * 2);
+  ctx.arc(6, -55, 2.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath();
+  ctx.arc(-4.2, -59, 1.8, 0, Math.PI * 2);
+  ctx.arc(4.2, -59, 1.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Senyum
+  ctx.strokeStyle = '#9f1239';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.arc(0, -56, 4.2, 0.2, Math.PI - 0.2);
+  ctx.stroke();
+
+  // Topi Baret Pramuka coklat tua miring + emblem kuning
+  ctx.save();
+  ctx.translate(1, -67);
+  ctx.rotate(0.14);
+  ctx.fillStyle = '#2c1810';
+  ctx.strokeStyle = '#111827';
+  ctx.lineWidth = 1.4;
+  ctx.beginPath();
+  ctx.ellipse(0, 0, 14.5, 6.2, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = '#eab308';
+  ctx.fillRect(-7, -2.5, 4.2, 4.2);
+  ctx.restore();
+
+  ctx.restore();
+}
+
+/**********************************************************************
+ * 4. RENDER BAGIAN 1: PENGERTIAN LUAS (KELILING vs LUAS)
+ **********************************************************************/
+
+const P1_PAIR_COLORS = [
+  '#eab308', '#06b6d4', '#d946ef', '#84cc16', '#f43f5e', '#6366f1',
+  '#f59e0b', '#10b981', '#3b82f6', '#a855f7', '#14b8a6', '#fb7185'
+];
+
+function clipPolyToRect2D(poly, xmin, xmax, zmin, zmax) {
+  function clipEdge(pts, insideFn, intersectFn) {
+    if (!pts.length) return [];
+    const out = [];
+    let prev = pts[pts.length - 1];
+    for (let i = 0; i < pts.length; i++) {
+      const cur = pts[i];
+      if (insideFn(cur)) {
+        if (!insideFn(prev)) out.push(intersectFn(prev, cur));
+        out.push(cur);
+      } else if (insideFn(prev)) {
+        out.push(intersectFn(prev, cur));
+      }
+      prev = cur;
+    }
+    return out;
+  }
+  let pts = poly.map(p => ({ x: p.x, z: p.z }));
+  pts = clipEdge(pts, p => p.x >= xmin - 1e-7, (a, b) => ({ x: xmin, z: a.z + (b.z - a.z) * (xmin - a.x) / (b.x - a.x) }));
+  pts = clipEdge(pts, p => p.x <= xmax + 1e-7, (a, b) => ({ x: xmax, z: a.z + (b.z - a.z) * (xmax - a.x) / (b.x - a.x) }));
+  pts = clipEdge(pts, p => p.z >= zmin - 1e-7, (a, b) => ({ x: a.x + (b.x - a.x) * (zmin - a.z) / (b.z - a.z), z: zmin }));
+  pts = clipEdge(pts, p => p.z <= zmax + 1e-7, (a, b) => ({ x: a.x + (b.x - a.x) * (zmax - a.z) / (b.z - a.z), z: zmax }));
+  return pts;
+}
+
+function calcPolyArea2D(pts) {
+  if (!pts || pts.length < 3) return 0;
+  let a = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const p1 = pts[i], p2 = pts[(i + 1) % pts.length];
+    a += p1.x * p2.z - p2.x * p1.z;
+  }
+  return Math.abs(a) * 0.5;
+}
+
+function calcPolyCentroid2D(pts) {
+  if (!pts || !pts.length) return { x: 0, z: 0 };
+  if (pts.length < 3) return pts[0];
+  let cx = 0, cz = 0, signedArea = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const x0 = pts[i].x, z0 = pts[i].z;
+    const x1 = pts[(i + 1) % pts.length].x, z1 = pts[(i + 1) % pts.length].z;
+    const a = x0 * z1 - x1 * z0;
+    signedArea += a;
+    cx += (x0 + x1) * a;
+    cz += (z0 + z1) * a;
+  }
+  signedArea *= 0.5;
+  if (Math.abs(signedArea) < 1e-6) {
+    return {
+      x: pts.reduce((s, p) => s + p.x, 0) / pts.length,
+      z: pts.reduce((s, p) => s + p.z, 0) / pts.length
+    };
+  }
+  return { x: cx / (6 * signedArea), z: cz / (6 * signedArea) };
+}
+
+function buildClippedPolygonCells(poly) {
+  const xs = poly.map(p => p.x);
+  const zs = poly.map(p => p.z);
+  const minC = Math.floor(Math.min(...xs));
+  const maxC = Math.ceil(Math.max(...xs));
+  const minR = Math.floor(Math.min(...zs));
+  const maxR = Math.ceil(Math.max(...zs));
+
+  const fullCells = [];
+  const cutPieces = [];
+
+  for (let r = maxR - 1; r >= minR; r--) {
+    for (let c = minC; c < maxC; c++) {
+      const outerPts = clipPolyToRect2D(poly, c, c + 1, r, r + 1);
+      const area = calcPolyArea2D(outerPts);
+      if (area > 0.995) {
+        fullCells.push({ kind: 'full', x: c + 0.5, z: r + 0.5, c, r });
+      } else if (area > 0.005) {
+        cutPieces.push({
+          cx: c + 0.5,
+          cz: r + 0.5,
+          c, r,
+          area,
+          outerPts,
+          centroid: calcPolyCentroid2D(outerPts)
+        });
+      }
+    }
+  }
+
+  const used = new Array(cutPieces.length).fill(false);
+  const pairedCells = [];
+  let pairIdx = 0;
+
+  for (let i = 0; i < cutPieces.length; i++) {
+    if (used[i]) continue;
+    let matchJ = -1;
+    let bestDiff = 0.015;
+    for (let j = i + 1; j < cutPieces.length; j++) {
+      if (used[j]) continue;
+      const diff = Math.abs((cutPieces[i].area + cutPieces[j].area) - 1.0);
+      if (diff < bestDiff) {
+        bestDiff = diff;
+        matchJ = j;
+        break;
+      }
+    }
+    if (matchJ !== -1) {
+      used[i] = true;
+      used[matchJ] = true;
+      const pA = cutPieces[i], pB = cutPieces[matchJ];
+      const pairColor = P1_PAIR_COLORS[pairIdx % P1_PAIR_COLORS.length];
+      pairIdx++;
+      pairedCells.push({
+        kind: 'cut_pair',
+        x: (pA.cx + pB.cx) * 0.5,
+        z: (pA.cz + pB.cz) * 0.5,
+        color: pairColor,
+        pieces: [pA, pB]
+      });
+    } else {
+      used[i] = true;
+      const group = [cutPieces[i]];
+      let sum = cutPieces[i].area;
+      for (let j = i + 1; j < cutPieces.length && sum < 0.99; j++) {
+        if (!used[j] && sum + cutPieces[j].area <= 1.015) {
+          used[j] = true;
+          group.push(cutPieces[j]);
+          sum += cutPieces[j].area;
+        }
+      }
+      const pairColor = P1_PAIR_COLORS[pairIdx % P1_PAIR_COLORS.length];
+      pairIdx++;
+      pairedCells.push({
+        kind: 'cut_pair',
+        x: group[0].cx,
+        z: group[0].cz,
+        color: pairColor,
+        pieces: group
+      });
+    }
+  }
+  return [...fullCells, ...pairedCells];
+}
+
+function updateAndDrawPart1Triangle(dt) {
+  const s = appState.p1;
+  const a = s.a, t = s.t;
+  const x0 = -a / 2, x1 = a / 2;
+  const z0 = -Math.floor(t / 2), z1 = z0 + t;
+  const poly = [{ x: x0, z: z1 }, { x: x1, z: z1 }, { x: 0, z: z0 }];
+
+  if (!s.triCells || s._triKey !== `${a}x${t}`) {
+    s.triCells = buildClippedPolygonCells(poly);
+    s._triKey = `${a}x${t}`;
+  }
+  const cells = s.triCells;
+  const totalArea = cells.length;
+
+  // Bidang dasar segitiga
+  drawSlab3D(poly, 0.14, '#bbf7d0', '#86efac', '#065f46');
+
+  // Garis grid 1x1 terklip di atas bidang segitiga
+  for (let gx = Math.floor(x0) + 1; gx < Math.ceil(x1); gx++) {
+    const zTopAtX = z0 + (Math.abs(gx) / (a / 2)) * t;
+    if (zTopAtX < z1) {
+      drawLine3D({ x: gx, y: 0.145, z: zTopAtX }, { x: gx, y: 0.145, z: z1 }, 'rgba(6, 78, 59, 0.28)', 1.1);
+    }
+  }
+  for (let gz = Math.floor(z0) + 1; gz < Math.ceil(z1); gz++) {
+    const halfSpan = ((gz - z0) / t) * (a / 2);
+    if (halfSpan > 0.05) {
+      drawLine3D({ x: -halfSpan, y: 0.145, z: gz }, { x: halfSpan, y: 0.145, z: gz }, 'rgba(6, 78, 59, 0.28)', 1.1);
+    }
+  }
+
+  // Tiang sudut pagar segitiga
+  const corners = [
+    { x: x0, z: z1, lbl: 'A' },
+    { x: x1, z: z1, lbl: 'B' },
+    { x: 0, z: z0, lbl: 'C' }
+  ];
+  corners.forEach(c => {
+    drawSlab3D([
+      { x: c.x - 0.12, z: c.z - 0.12 }, { x: c.x + 0.12, z: c.z - 0.12 },
+      { x: c.x + 0.12, z: c.z + 0.12 }, { x: c.x - 0.12, z: c.z + 0.12 }
+    ], 0.48, '#b45309', '#78350f', '#451a03', 0.14);
+  });
+
+  const slantLen = Math.hypot(a / 2, t);
+  const segs = [
+    { a: corners[0], b: corners[1], len: a },
+    { a: corners[1], b: corners[2], len: slantLen },
+    { a: corners[2], b: corners[0], len: slantLen }
+  ];
+  const totalPerim = Math.round((a + slantLen * 2) * 100) / 100;
+
+  if (s.mode === 'perimeter') {
+    s.progress += dt * 3.8;
+    if (s.progress >= totalPerim) {
+      s.progress = totalPerim;
+      s.mode = 'done_perim';
+      appState.scout.walking = false;
+      appState.scout.celebrating = true;
+      playSuccessFanfare();
+      updateStatusCard(
+        '🏁 Aksi Keliling Segitiga Selesai!',
+        `Pramuka berjalan <strong>menyusuri pagar tepi segitiga</strong> sejauh <strong>${formatNum(totalPerim)} satuan</strong>. Keliling hanya mengukur panjang garis tepinya!`
+      );
+    }
+  } else if (s.mode === 'area') {
+    s.progress += dt * 4.5;
+    const count = Math.min(totalArea, Math.floor(s.progress) + 1);
+    if (count !== s.lastTileSound && count <= totalArea) {
+      s.lastTileSound = count;
+      playTilePop(count);
+    }
+    if (s.progress >= totalArea) {
+      s.progress = totalArea;
+      s.mode = 'done_area';
+      appState.scout.walking = false;
+      appState.scout.celebrating = true;
+      playSuccessFanfare();
+      const fullCount = cells.filter(c => c.kind === 'full').length;
+      const pairCount = cells.filter(c => c.kind === 'cut_pair').length;
+      updateStatusCard(
+        '🔺 Aksi Luas Segitiga Selesai!',
+        `Permukaan segitiga tertutup rapat oleh <strong>${fullCount} petak penuh</strong> + <strong>${pairCount} pasang petak terpotong berwarna sama</strong> (tiap pasang = 1 petak utuh). Jadi, <strong>Luas Segitiga = ${totalArea} petak satuan</strong>!`
+      );
+    }
+  }
+
+  if (s.mode === 'perimeter' || s.mode === 'done_perim') {
+    let rem = s.progress;
+    for (let i = 0; i < segs.length; i++) {
+      if (rem <= 0) break;
+      const seg = segs[i];
+      const frac = Math.min(1, rem / seg.len);
+      const endP = {
+        x: seg.a.x + (seg.b.x - seg.a.x) * frac,
+        y: 0.2,
+        z: seg.a.z + (seg.b.z - seg.a.z) * frac
+      };
+      drawLine3D({ x: seg.a.x, y: 0.2, z: seg.a.z }, endP, '#e11d48', 6);
+      if (frac < 1) {
+        appState.scout.x = endP.x;
+        appState.scout.z = endP.z;
+        appState.scout.rotY = Math.atan2(seg.b.x - seg.a.x, seg.b.z - seg.a.z);
+        appState.scout.walking = true;
+        appState.scout.walkPhase += dt * 11;
+      }
+      rem -= seg.len;
+    }
+    if (s.mode === 'done_perim') {
+      appState.scout.x = corners[0].x;
+      appState.scout.z = corners[0].z;
+    }
+    drawLabel3D(`Keliling Tepi: ${formatNum(Math.min(totalPerim, Math.round(s.progress * 10) / 10))} / ${formatNum(totalPerim)}`, 0, 0.9, z1 + 0.8, '#9f1239', '#ffffff', '#fda4af');
+  }
+
+  if (s.mode === 'area' || s.mode === 'done_area') {
+    const filledCount = Math.min(totalArea, Math.floor(s.progress));
+    for (let idx = 0; idx < filledCount; idx++) {
+      const cell = cells[idx];
+      if (cell.kind === 'full') {
+        const tx0 = cell.c, tx1 = cell.c + 1;
+        const tz0 = cell.r, tz1 = cell.r + 1;
+        drawSlab3D([
+          { x: tx0, z: tz0 }, { x: tx1, z: tz0 }, { x: tx1, z: tz1 }, { x: tx0, z: tz1 }
+        ], 0.08, '#fde047', '#eab308', '#a16207', 0.145);
+
+        const mid = project3D(cell.x, 0.23, cell.z);
+        ctx.save();
+        ctx.fillStyle = '#713f12';
+        ctx.font = '800 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(idx + 1), mid.sx, mid.sy);
+        ctx.restore();
+      } else {
+        // Pasangan potongan teriris berwarna sama (1 pasang = 1 petak utuh)
+        cell.pieces.forEach(piece => {
+          drawSlab3D(piece.outerPts, 0.08, cell.color, cell.color, '#0f172a', 0.145, 0.92);
+          const mp = project3D(piece.centroid.x, 0.23, piece.centroid.z);
+          ctx.save();
+          ctx.fillStyle = '#ffffff';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 2.5;
+          ctx.font = '900 10.5px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.strokeText(String(idx + 1), mp.sx, mp.sy);
+          ctx.fillText(String(idx + 1), mp.sx, mp.sy);
+          ctx.restore();
+        });
+      }
+
+      if (s.mode === 'area' && idx === filledCount - 1) {
+        appState.scout.x = cell.x;
+        appState.scout.z = cell.z + 0.45;
+        appState.scout.walking = true;
+        appState.scout.walkPhase += dt * 11;
+      }
+    }
+    if (s.mode === 'done_area') {
+      appState.scout.x = x0 - 0.85;
+      appState.scout.z = 0;
+    }
+    drawLabel3D(`Permukaan Tertutup: ${filledCount} / ${totalArea} petak`, 0, 0.9, z1 + 0.8, '#065f46', '#ffffff', '#6ee7b7');
+  }
+
+  if (s.mode === 'idle') {
+    appState.scout.x = corners[0].x - 0.7;
+    appState.scout.z = corners[0].z + 0.4;
+    appState.scout.walking = false;
+    appState.scout.celebrating = false;
+  }
+
+  drawScout3D(appState.scout.x, 0.15, appState.scout.z, appState.scout.rotY, appState.scout);
+}
+
+function updateAndDrawPart1(dt) {
+  const s = appState.p1;
+  if (s.shape === 'segitiga') {
+    updateAndDrawPart1Triangle(dt);
+    return;
+  }
+  const x0 = -s.w / 2, x1 = s.w / 2;
+  const z0 = -s.h / 2, z1 = s.h / 2;
+
+  // Bidang dasar lapangan berpetak
+  drawSlab3D([
+    { x: x0, z: z0 }, { x: x1, z: z0 }, { x: x1, z: z1 }, { x: x0, z: z1 }
+  ], 0.14, '#bbf7d0', '#86efac', '#065f46');
+
+  // Garis grid di atas bidang
+  for (let gx = x0 + 1; gx < x1; gx++) {
+    drawLine3D({ x: gx, y: 0.145, z: z0 }, { x: gx, y: 0.145, z: z1 }, 'rgba(6, 78, 59, 0.3)', 1.2);
+  }
+  for (let gz = z0 + 1; gz < z1; gz++) {
+    drawLine3D({ x: x0, y: 0.145, z: gz }, { x: x1, y: 0.145, z: gz }, 'rgba(6, 78, 59, 0.3)', 1.2);
+  }
+
+  // Pagar batas tepi (tiang sudut)
+  const corners = [
+    { x: x0, z: z0, lbl: 'A' },
+    { x: x1, z: z0, lbl: 'B' },
+    { x: x1, z: z1, lbl: 'C' },
+    { x: x0, z: z1, lbl: 'D' }
+  ];
+  corners.forEach(c => {
+    drawSlab3D([
+      { x: c.x - 0.12, z: c.z - 0.12 }, { x: c.x + 0.12, z: c.z - 0.12 },
+      { x: c.x + 0.12, z: c.z + 0.12 }, { x: c.x - 0.12, z: c.z + 0.12 }
+    ], 0.48, '#b45309', '#78350f', '#451a03', 0.14);
+  });
+
+  // Update animasi Bagian 1
+  const totalPerim = 2 * (s.w + s.h);
+  const totalArea = s.w * s.h;
+
+  if (s.mode === 'perimeter') {
+    s.progress += dt * 3.8;
+    if (s.progress >= totalPerim) {
+      s.progress = totalPerim;
+      s.mode = 'done_perim';
+      appState.scout.walking = false;
+      appState.scout.celebrating = true;
+      playSuccessFanfare();
+      updateStatusCard(
+        '🏁 Aksi Keliling Selesai!',
+        `Pramuka berjalan <strong>menyusuri pagar tepi</strong> sejauh <strong>${s.w} + ${s.h} + ${s.w} + ${s.h} = ${totalPerim} satuan</strong>. Keliling hanya mengukur panjang tepinya!`
+      );
+    }
+  } else if (s.mode === 'area') {
+    s.progress += dt * 5.2;
+    const count = Math.min(totalArea, Math.floor(s.progress) + 1);
+    if (count !== s.lastTileSound && count <= totalArea) {
+      s.lastTileSound = count;
+      playTilePop(count);
+    }
+    if (s.progress >= totalArea) {
+      s.progress = totalArea;
+      s.mode = 'done_area';
+      appState.scout.walking = false;
+      appState.scout.celebrating = true;
+      playSuccessFanfare();
+      updateStatusCard(
+        '🟨 Aksi Luas Selesai!',
+        `Seluruh permukaan dalam tertutup oleh <strong>${totalArea} ubin kuning</strong> tanpa celah! Jadi, <strong>Luas = ${totalArea} petak satuan</strong>.`
+      );
+    }
+  }
+
+  // Gambar lintasan keliling jika mode perimeter / done_perim
+  if (s.mode === 'perimeter' || s.mode === 'done_perim') {
+    const segs = [
+      { a: corners[0], b: corners[1], len: s.w },
+      { a: corners[1], b: corners[2], len: s.h },
+      { a: corners[2], b: corners[3], len: s.w },
+      { a: corners[3], b: corners[0], len: s.h }
+    ];
+    let rem = s.progress;
+    for (let i = 0; i < segs.length; i++) {
+      if (rem <= 0) break;
+      const seg = segs[i];
+      const frac = Math.min(1, rem / seg.len);
+      const endP = {
+        x: seg.a.x + (seg.b.x - seg.a.x) * frac,
+        y: 0.2,
+        z: seg.a.z + (seg.b.z - seg.a.z) * frac
+      };
+      drawLine3D({ x: seg.a.x, y: 0.2, z: seg.a.z }, endP, '#e11d48', 6);
+      if (frac < 1) {
+        appState.scout.x = endP.x;
+        appState.scout.z = endP.z;
+        appState.scout.rotY = Math.atan2(seg.b.x - seg.a.x, seg.b.z - seg.a.z);
+        appState.scout.walking = true;
+        appState.scout.walkPhase += dt * 11;
+      }
+      rem -= seg.len;
+    }
+    if (s.mode === 'done_perim') {
+      appState.scout.x = corners[0].x;
+      appState.scout.z = corners[0].z;
+    }
+    drawLabel3D(`Keliling Tepi: ${Math.min(totalPerim, Math.round(s.progress))} / ${totalPerim}`, 0, 0.9, z1 + 0.75, '#9f1239', '#ffffff', '#fda4af');
+  }
+
+  // Gambar ubin kuning jika mode area / done_area
+  if (s.mode === 'area' || s.mode === 'done_area') {
+    const filledCount = Math.min(totalArea, Math.floor(s.progress));
+    let idx = 0;
+    for (let r = 0; r < s.h; r++) {
+      for (let c = 0; c < s.w; c++) {
+        if (idx < filledCount) {
+          const tx0 = x0 + c;
+          const tx1 = x0 + c + 1;
+          const tz0 = z0 + r;
+          const tz1 = z0 + r + 1;
+          drawSlab3D([
+            { x: tx0, z: tz0 }, { x: tx1, z: tz0 }, { x: tx1, z: tz1 }, { x: tx0, z: tz1 }
+          ], 0.08, '#fde047', '#eab308', '#a16207', 0.145);
+
+          // Nomor urut ubin
+          const mid = project3D((tx0 + tx1) / 2, 0.23, (tz0 + tz1) / 2);
+          ctx.save();
+          ctx.fillStyle = '#713f12';
+          ctx.font = '800 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(idx + 1), mid.sx, mid.sy);
+          ctx.restore();
+
+          if (s.mode === 'area' && idx === filledCount - 1) {
+            appState.scout.x = (tx0 + tx1) / 2;
+            appState.scout.z = (tz0 + tz1) / 2 + 0.45;
+            appState.scout.walking = true;
+            appState.scout.walkPhase += dt * 11;
+          }
+        }
+        idx++;
+      }
+    }
+    if (s.mode === 'done_area') {
+      appState.scout.x = x0 - 0.85;
+      appState.scout.z = 0;
+    }
+    drawLabel3D(`Permukaan Tertutup: ${filledCount} / ${totalArea} petak`, 0, 0.9, z1 + 0.75, '#065f46', '#ffffff', '#6ee7b7');
+  }
+
+  if (s.mode === 'idle') {
+    appState.scout.x = corners[0].x - 0.6;
+    appState.scout.z = corners[0].z + 0.6;
+    appState.scout.walking = false;
+    appState.scout.celebrating = false;
+  }
+
+  drawScout3D(appState.scout.x, 0.15, appState.scout.z, appState.scout.rotY, appState.scout);
+}
+
+/**********************************************************************
+ * 5. RENDER BAGIAN 2: PERBANDINGAN LUAS BENDA SEHARI-HARI
+ **********************************************************************/
+function updateAndDrawPart2(dt) {
+  const p2 = appState.p2;
+  const objA = OBJECTS_DB[p2.itemA];
+  const objB = OBJECTS_DB[p2.itemB];
+
+  // Update animasi grid & tumpuk
+  if (p2.gridActive && p2.gridProgress < 1) {
+    p2.gridProgress = Math.min(1, p2.gridProgress + dt * 1.1);
+    const total = objA.w * objA.h + objB.w * objB.h;
+    const cur = Math.floor(p2.gridProgress * total);
+    if (cur !== p2.lastSoundCount) { p2.lastSoundCount = cur; playTilePop(cur); }
+  }
+  if (p2.overlayActive && p2.overlayProgress < 1) {
+    p2.overlayProgress = Math.min(1, p2.overlayProgress + dt * 1.4);
+  } else if (!p2.overlayActive && p2.overlayProgress > 0) {
+    p2.overlayProgress = Math.max(0, p2.overlayProgress - dt * 1.8);
+  }
+
+  // Posisi Benda B (kanan) dan Benda A (kiri, bergeser ke atas Benda B saat overlay)
+  const sep = Math.max(objA.w, objB.w) * 0.55 + 1.1;
+  const bx = sep * 0.5;
+  const bz = 0;
+  const axStart = -sep * 0.75;
+  const easeOv = p2.overlayProgress * p2.overlayProgress * (3 - 2 * p2.overlayProgress);
+  const ax = axStart + (bx - axStart) * easeOv;
+  const ay = 0.28 * easeOv;
+  const az = 0;
+
+  // Meja Pameran dasar
+  drawSlab3D([
+    { x: -10.5, z: -4.2 }, { x: 10.5, z: -4.2 }, { x: 10.5, z: 4.2 }, { x: -10.5, z: 4.2 }
+  ], 0.16, '#f1f5f9', '#cbd5e1', '#64748b');
+
+  // Gambar Benda B
+  drawEverydayItem3D(objB, bx, 0.16, bz, p2.gridActive ? p2.gridProgress : 0, 'B');
+
+  // Gambar Benda A (di atas B jika ditumpuk)
+  drawEverydayItem3D(objA, ax, 0.16 + ay, az, p2.gridActive ? p2.gridProgress : 0, 'A', easeOv > 0.1 ? 0.85 : 1);
+
+  // Tokoh Pramuka memandu di depan panggung
+  appState.scout.x = 0;
+  appState.scout.z = 3.2;
+  appState.scout.pointing = p2.gridActive || p2.overlayActive;
+  drawScout3D(appState.scout.x, 0.16, appState.scout.z, 0, appState.scout);
+}
+
+function drawEverydayItem3D(obj, cx, yBase, cz, gridProg, tag, alpha = 1) {
+  const hw = obj.w * 0.42;
+  const hh = obj.h * 0.42;
+  const x0 = cx - hw, x1 = cx + hw;
+  const z0 = cz - hh, z1 = cz + hh;
+
+  drawSlab3D([
+    { x: x0, z: z0 }, { x: x1, z: z0 }, { x: x1, z: z1 }, { x: x0, z: z1 }
+  ], 0.18, obj.color, obj.edge, '#0f172a', yBase, alpha);
+
+  // Aksen detail benda agar langsung dikenali anak SD
+  if (obj.id === 'buku') {
+    drawLine3D({ x: x0 + 0.15, y: yBase + 0.185, z: z0 }, { x: x0 + 0.15, y: yBase + 0.185, z: z1 }, '#0f172a', 2.5);
+  } else if (obj.id === 'papan') {
+    drawSlab3D([
+      { x: x0 + 0.12, z: z0 + 0.12 }, { x: x1 - 0.12, z: z0 + 0.12 },
+      { x: x1 - 0.12, z: z1 - 0.12 }, { x: x0 + 0.12, z: z1 - 0.12 }
+    ], 0.02, '#065f46', '#064e3b', '#fde68a', yBase + 0.18, alpha);
+  }
+
+  // Taburan grid petak satuan
+  if (gridProg > 0) {
+    const cellW = (x1 - x0) / obj.w;
+    const cellH = (z1 - z0) / obj.h;
+    const total = obj.w * obj.h;
+    const shown = Math.floor(gridProg * total);
+    let idx = 0;
+    for (let r = 0; r < obj.h; r++) {
+      for (let c = 0; c < obj.w; c++) {
+        if (idx < shown) {
+          const px0 = x0 + c * cellW;
+          const px1 = x0 + (c + 1) * cellW;
+          const pz0 = z0 + r * cellH;
+          const pz1 = z0 + (r + 1) * cellH;
+          drawPoly3D([
+            { x: px0, y: yBase + 0.21, z: pz0 }, { x: px1, y: yBase + 0.21, z: pz0 },
+            { x: px1, y: yBase + 0.21, z: pz1 }, { x: px0, y: yBase + 0.21, z: pz1 }
+          ], 'rgba(253, 224, 71, 0.72)', '#92400e', 1.2, alpha);
+          const mp = project3D((px0 + px1) * 0.5, yBase + 0.22, (pz0 + pz1) * 0.5);
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.fillStyle = '#713f12';
+          ctx.font = '800 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(idx + 1), mp.sx, mp.sy);
+          ctx.restore();
+        }
+        idx++;
+      }
+    }
+  }
+
+  const area = obj.w * obj.h;
+  const labelTxt = gridProg > 0.95 ? `${tag}: ${obj.name.replace('Permukaan ', '')} (${area} petak)` : `${tag}: ${obj.name.replace('Permukaan ', '')}`;
+  // Pisahkan posisi label Benda A (atas) & Benda B (bawah) dengan jarak jelas + panah penunjuk agar tidak tumpang tindih saat ditumpuk
+  if (tag === 'A') {
+    const lx = cx - 0.35;
+    const ly = yBase + 0.88;
+    const lz = z1 + 1.05;
+    drawArrow3D({ x: lx, y: ly - 0.12, z: lz - 0.18 }, { x: cx, y: yBase + 0.2, z: z1 - 0.15 }, '#f59e0b', 2.4);
+    drawLabel3D(labelTxt, lx, ly, lz, '#0f172a', '#fde047', obj.edge, 11.5);
+  } else {
+    const lx = cx + 0.35;
+    const ly = yBase + 0.32;
+    const lz = z0 - 1.15;
+    drawArrow3D({ x: lx, y: ly, z: lz + 0.22 }, { x: cx, y: yBase + 0.18, z: z0 + 0.15 }, '#0284c7', 2.4);
+    drawLabel3D(labelTxt, lx, ly, lz, '#0f172a', '#e0f2fe', obj.edge, 11.5);
+  }
+}
+
+/**********************************************************************
+ * 6. RENDER BAGIAN 3: LUAS PETAK & ANIMASI PEMBUKTIAN RUMUS 3D
+ **********************************************************************/
+function updateAndDrawPart3(dt) {
+  const p3 = appState.p3;
+
+  // Update animasi isi petak
+  const totalUnits = computePart3Area();
+  if (p3.tileAnimActive) {
+    p3.tileProgress += dt * 7.5;
+    const cur = Math.min(totalUnits, Math.floor(p3.tileProgress) + 1);
+    if (cur !== p3.lastTileIdx && cur <= totalUnits) {
+      p3.lastTileIdx = cur;
+      playTilePop(cur);
+    }
+    if (p3.tileProgress >= totalUnits) {
+      p3.tileProgress = totalUnits;
+      p3.tileAnimActive = false;
+      appState.scout.celebrating = true;
+      playSuccessFanfare();
+    }
+  }
+
+  // Update animasi pembuktian rumus
+  if (p3.proofAnimActive) {
+    p3.proofProgress = Math.min(1, p3.proofProgress + dt * 0.55);
+    if (p3.proofProgress >= 1) {
+      p3.proofAnimActive = false;
+      p3.proofDone = true;
+      appState.scout.celebrating = true;
+      playSuccessFanfare();
+    }
+  }
+
+  if (p3.shape === 'persegi') {
+    drawPart3Rect(p3.s, p3.s, '#fde047', '#eab308');
+  } else if (p3.shape === 'persegi_panjang') {
+    drawPart3Rect(p3.p, p3.l, '#fde047', '#eab308');
+  } else if (p3.shape === 'segitiga') {
+    drawPart3Triangle(p3.a, p3.t);
+  } else if (p3.shape === 'jajar_genjang') {
+    drawPart3Parallelogram(p3.a, p3.t);
+  } else if (p3.shape === 'belah_ketupat') {
+    drawPart3Rhombus(p3.d1, p3.d2);
+  } else if (p3.shape === 'layang_layang') {
+    drawPart3Kite(p3.d1, p3.d2);
+  } else if (p3.shape === 'segi_n') {
+    drawPart3RegularNgon(p3.ngonN, p3.ngonS);
+  } else if (p3.shape === 'gabungan') {
+    drawPart3Composite(p3.compVariant);
+  }
+
+  drawScout3D(appState.scout.x, 0.14, appState.scout.z, appState.scout.rotY, appState.scout);
+}
+
+function drawPart3Rect(w, h, topCol, sideCol) {
+  const p3 = appState.p3;
+  const x0 = -w / 2, x1 = w / 2, z0 = -h / 2, z1 = h / 2;
+
+  drawSlab3D([
+    { x: x0, z: z0 }, { x: x1, z: z0 }, { x: x1, z: z1 }, { x: x0, z: z1 }
+  ], 0.14, '#dcfce7', '#86efac', '#065f46');
+
+  for (let gx = x0 + 1; gx < x1; gx++) drawLine3D({ x: gx, y: 0.145, z: z0 }, { x: gx, y: 0.145, z: z1 }, 'rgba(6,78,59,0.28)', 1.1);
+  for (let gz = z0 + 1; gz < z1; gz++) drawLine3D({ x: x0, y: 0.145, z: gz }, { x: x1, y: 0.145, z: gz }, 'rgba(6,78,59,0.28)', 1.1);
+
+  const count = p3.tileAnimActive || p3.tileProgress > 0 ? Math.min(w * h, Math.floor(p3.tileProgress)) : (p3.proofDone ? w * h : 0);
+  let idx = 0;
+  for (let r = 0; r < h; r++) {
+    for (let c = 0; c < w; c++) {
+      if (idx < count) {
+        const tx0 = x0 + c, tx1 = x0 + c + 1;
+        const tz0 = z0 + r, tz1 = z0 + r + 1;
+        drawSlab3D([
+          { x: tx0, z: tz0 }, { x: tx1, z: tz0 }, { x: tx1, z: tz1 }, { x: tx0, z: tz1 }
+        ], 0.08, topCol, sideCol, '#a16207', 0.145);
+        const mp = project3D((tx0 + tx1) / 2, 0.23, (tz0 + tz1) / 2);
+        ctx.save();
+        ctx.fillStyle = '#713f12';
+        ctx.font = '800 10.5px sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(String(idx + 1), mp.sx, mp.sy);
+        ctx.restore();
+      }
+      idx++;
+    }
+  }
+
+  drawLabel3D(`${p3.shape === 'persegi' ? 's' : 'p'} = ${w} petak`, 0, 0.3, z1 + 0.78, '#0f172a', '#fde047', '#059669');
+  drawLabel3D(`${p3.shape === 'persegi' ? 's' : 'l'} = ${h} petak`, x1 + 1.25, 0.3, 0, '#0f172a', '#fde047', '#059669');
+
+  appState.scout.x = x0 - 0.85;
+  appState.scout.z = z1 + 0.3;
+  appState.scout.pointing = p3.proofDone || p3.tileAnimActive;
+}
+
+function drawPart3Triangle(a, t) {
+  const p3 = appState.p3;
+  const x0 = -a / 2, x1 = a / 2, z0 = -t / 2, z1 = t / 2;
+  const prog = p3.proofProgress;
+  const rectArea = a * t;
+
+  const showOriginBox = prog > 0 || p3.proofDone;
+  const rectPts = [{ x: x0, z: z0 }, { x: x1, z: z0 }, { x: x1, z: z1 }, { x: x0, z: z1 }];
+
+  if (showOriginBox) {
+    drawSlab3D(rectPts, 0.12, '#e0f2fe', '#7dd3fc', '#0284c7', 0.02);
+  }
+
+  const sliceBlend = p3.proofDone ? 1 : (prog > 0.25 ? Math.min(1, (prog - 0.25) / 0.35) : 0);
+  const sepOut = p3.proofDone ? 0.45 : (prog > 0.6 ? ((prog - 0.6) / 0.4) * 0.45 : 0);
+
+  if (sliceBlend > 0.05) {
+    const leftOuter = [
+      { x: x0 - sepOut * 0.55, z: z0 - sepOut * 0.35 },
+      { x: 0 - sepOut * 0.55, z: z0 - sepOut * 0.35 },
+      { x: x0 - sepOut * 0.55, z: z1 - sepOut * 0.35 }
+    ];
+    const rightOuter = [
+      { x: 0 + sepOut * 0.55, z: z0 - sepOut * 0.35 },
+      { x: x1 + sepOut * 0.55, z: z0 - sepOut * 0.35 },
+      { x: x1 + sepOut * 0.55, z: z1 - sepOut * 0.35 }
+    ];
+    const yOff = 0.145 + sepOut * 0.25;
+    drawSlab3D(leftOuter, 0.09, 'rgba(125, 211, 252, 0.9)', '#38bdf8', '#0369a1', yOff, sliceBlend);
+    drawSlab3D(rightOuter, 0.09, 'rgba(125, 211, 252, 0.9)', '#38bdf8', '#0369a1', yOff, sliceBlend);
+  }
+
+  const mainTriPts = [{ x: x0, z: z1 }, { x: x1, z: z1 }, { x: 0, z: z0 }];
+  drawSlab3D(mainTriPts, 0.14, '#fef08a', '#eab308', '#92400e', 0.14);
+
+  drawLine3D({ x: 0, y: 0.29, z: z0 }, { x: 0, y: 0.29, z: z1 }, '#dc2626', 2.5, true);
+
+  drawLabel3D(`Alas (a) = ${a}`, 0, 0.3, z1 + 0.82, '#0f172a', '#fde047', '#d97706');
+  drawLabel3D(`Tinggi (t) = ${t}`, x1 + 1.25, 0.36, 0, '#991b1b', '#ffffff', '#fca5a5', 11);
+  if (sepOut > 0.15) {
+    drawLabel3D(`Segitiga = ½ × (${a}×${t}) = ${0.5 * rectArea}`, 0, 0.65, z0 - 0.9, '#0369a1', '#ffffff', '#7dd3fc', 11);
+  }
+
+  appState.scout.x = x0 - 0.95;
+  appState.scout.z = z1 + 0.35;
+  appState.scout.pointing = prog > 0.1;
+}
+
+function drawPart3Parallelogram(a, t) {
+  const p3 = appState.p3;
+  const skew = 2;
+  const x0 = -(a + skew) / 2;
+  const z0 = -t / 2, z1 = t / 2;
+  const prog = p3.proofProgress;
+
+  const cutRatio = prog > 0.2 ? Math.min(1, (prog - 0.2) / 0.8) : 0;
+  const easeCut = cutRatio * cutRatio * (3 - 2 * cutRatio);
+  const liftY = Math.sin(easeCut * Math.PI) * 0.45;
+  const shiftX = easeCut * a;
+
+  const mainTrapPts = [
+    { x: x0 + skew, z: z1 },
+    { x: x0 + a, z: z1 },
+    { x: x0 + a + skew, z: z0 },
+    { x: x0 + skew, z: z0 }
+  ];
+  drawSlab3D(mainTrapPts, 0.14, '#fef08a', '#eab308', '#92400e', 0.14);
+
+  const leftTriPts = [
+    { x: x0 + shiftX, z: z1 },
+    { x: x0 + skew + shiftX, z: z1 },
+    { x: x0 + skew + shiftX, z: z0 }
+  ];
+  drawSlab3D(leftTriPts, 0.14, '#fdba74', '#ea580c', '#9a3412', 0.14 + liftY);
+
+  if (prog < 0.98) {
+    drawLine3D({ x: x0 + skew, y: 0.3, z: z0 }, { x: x0 + skew, y: 0.3, z: z1 }, '#dc2626', 3, true);
+  }
+
+  drawLabel3D(`Alas (a) = ${a}`, x0 + skew + a / 2, 0.3, z1 + 0.82, '#0f172a', '#fde047', '#d97706');
+  drawLabel3D(`Tinggi (t) = ${t}`, x0 + skew + a + skew + 1.15, 0.36, 0, '#991b1b', '#ffffff', '#fca5a5', 11);
+  if (easeCut > 0.85) {
+    drawLabel3D(`Terbentuk Persegi Panjang (${a}×${t} = ${a * t})`, x0 + skew + a / 2, 0.55, z0 - 0.88, '#065f46', '#ffffff', '#6ee7b7', 11);
+  }
+
+  if (prog > 0.05 && prog < 0.95) {
+    appState.scout.x = x0 + skew + shiftX * 0.8;
+    appState.scout.z = z1 + 0.7;
+    appState.scout.pointing = true;
+  } else {
+    appState.scout.x = x0 - 0.75;
+    appState.scout.z = z1 + 0.45;
+  }
+}
+
+function drawPart3Rhombus(d1, d2) {
+  const p3 = appState.p3;
+  const hx = d1 / 2, hz = d2 / 2;
+  const prog = p3.proofProgress;
+  const foldOut = prog > 0 ? Math.sin(Math.min(1, prog) * Math.PI * 0.5) : 0;
+
+  drawPoly3D([
+    { x: -hx, y: 0.13, z: -hz }, { x: hx, y: 0.13, z: -hz },
+    { x: hx, y: 0.13, z: hz }, { x: -hx, y: 0.13, z: hz }
+  ], 'rgba(56, 189, 248, 0.25)', '#0284c7', 2.2, 0.85);
+
+  const innerTris = [
+    [{ x: 0, z: 0 }, { x: hx, z: 0 }, { x: 0, z: -hz }],
+    [{ x: 0, z: 0 }, { x: 0, z: -hz }, { x: -hx, z: 0 }],
+    [{ x: 0, z: 0 }, { x: -hx, z: 0 }, { x: 0, z: hz }],
+    [{ x: 0, z: 0 }, { x: 0, z: hz }, { x: hx, z: 0 }]
+  ];
+  innerTris.forEach(tri => {
+    drawSlab3D(tri, 0.14, '#fef08a', '#eab308', '#92400e', 0.14);
+  });
+
+  const outerTris = [
+    { pts: [{ x: 0, z: -hz }, { x: hx, z: -hz }, { x: hx, z: 0 }], dx: 0.25, dz: -0.25 },
+    { pts: [{ x: -hx, z: -hz }, { x: 0, z: -hz }, { x: -hx, z: 0 }], dx: -0.25, dz: -0.25 },
+    { pts: [{ x: -hx, z: 0 }, { x: -hx, z: hz }, { x: 0, z: hz }], dx: -0.25, dz: 0.25 },
+    { pts: [{ x: hx, z: 0 }, { x: hx, z: hz }, { x: 0, z: hz }], dx: 0.25, dz: 0.25 }
+  ];
+  outerTris.forEach(ot => {
+    const shifted = ot.pts.map(pt => ({ x: pt.x + ot.dx * foldOut, z: pt.z + ot.dz * foldOut }));
+    drawSlab3D(shifted, 0.08, '#bae6fd', '#38bdf8', '#0284c7', 0.14 + foldOut * 0.22, 0.82);
+  });
+
+  // Garis diagonal d1 dan d2
+  drawLine3D({ x: -hx, y: 0.29, z: 0 }, { x: hx, y: 0.29, z: 0 }, '#dc2626', 2.5, true);
+  drawLine3D({ x: 0, y: 0.29, z: -hz }, { x: 0, y: 0.29, z: hz }, '#2563eb', 2.5, true);
+
+  drawLabel3D(`d1 = ${d1} petak`, 0, 0.38, -hz - 0.85, '#991b1b', '#ffffff', '#fca5a5', 11);
+  drawLabel3D(`d2 = ${d2} petak`, hx + 1.35, 0.35, 0, '#1e3a8a', '#ffffff', '#93c5fd', 11);
+
+  appState.scout.x = -hx - 0.85;
+  appState.scout.z = hz + 0.35;
+  appState.scout.pointing = prog > 0.1;
+}
+
+
+
+function drawPart3Kite(d1, d2) {
+  const p3 = appState.p3;
+  const hx = d1 / 2;
+  const zTop = -d2 / 2;
+  const zBot = d2 / 2;
+  const zMid = -d2 * 0.16; // posisi persimpangan diagonal lebih ke atas agar berbentuk layang-layang klasik
+  const prog = p3.proofProgress;
+  const foldOut = prog > 0 ? Math.sin(Math.min(1, prog) * Math.PI * 0.5) : 0;
+
+  // Kotak persegi panjang pembungkus berukuran d1 x d2
+  drawPoly3D([
+    { x: -hx, y: 0.13, z: zTop }, { x: hx, y: 0.13, z: zTop },
+    { x: hx, y: 0.13, z: zBot }, { x: -hx, y: 0.13, z: zBot }
+  ], 'rgba(56, 189, 248, 0.25)', '#0284c7', 2.2, 0.85);
+
+  // 4 segitiga di dalam layang-layang (2 kecil atas + 2 panjang bawah)
+  const innerTris = [
+    [{ x: 0, z: zMid }, { x: hx, z: zMid }, { x: 0, z: zTop }],
+    [{ x: 0, z: zMid }, { x: 0, z: zTop }, { x: -hx, z: zMid }],
+    [{ x: 0, z: zMid }, { x: -hx, z: zMid }, { x: 0, z: zBot }],
+    [{ x: 0, z: zMid }, { x: 0, z: zBot }, { x: hx, z: zMid }]
+  ];
+  innerTris.forEach(tri => {
+    drawSlab3D(tri, 0.14, '#fef08a', '#eab308', '#92400e', 0.14);
+  });
+
+  // 4 segitiga biru luar di sudut kotak (terangkat keluar saat animasi pembuktian)
+  const outerTris = [
+    { pts: [{ x: 0, z: zTop }, { x: hx, z: zTop }, { x: hx, z: zMid }], dx: 0.25, dz: -0.25 },
+    { pts: [{ x: -hx, z: zTop }, { x: 0, z: zTop }, { x: -hx, z: zMid }], dx: -0.25, dz: -0.25 },
+    { pts: [{ x: -hx, z: zMid }, { x: -hx, z: zBot }, { x: 0, z: zBot }], dx: -0.25, dz: 0.25 },
+    { pts: [{ x: hx, z: zMid }, { x: hx, z: zBot }, { x: 0, z: zBot }], dx: 0.25, dz: 0.25 }
+  ];
+  outerTris.forEach(ot => {
+    const shifted = ot.pts.map(pt => ({ x: pt.x + ot.dx * foldOut, z: pt.z + ot.dz * foldOut }));
+    drawSlab3D(shifted, 0.08, '#bae6fd', '#38bdf8', '#0284c7', 0.14 + foldOut * 0.22, 0.82);
+  });
+
+  // Garis diagonal d1 dan d2
+  drawLine3D({ x: -hx, y: 0.29, z: zMid }, { x: hx, y: 0.29, z: zMid }, '#dc2626', 2.5, true);
+  drawLine3D({ x: 0, y: 0.29, z: zTop }, { x: 0, y: 0.29, z: zBot }, '#2563eb', 2.5, true);
+
+  drawLabel3D(`d1 = ${d1}`, 0, 0.38, zTop - 0.85, '#991b1b', '#ffffff', '#fca5a5', 11);
+  drawLabel3D(`d2 = ${d2}`, hx + 1.35, 0.35, 0, '#1e3a8a', '#ffffff', '#93c5fd', 11);
+
+  appState.scout.x = -hx - 0.85;
+  appState.scout.z = zBot + 0.35;
+  appState.scout.pointing = prog > 0.1;
+}
+
+function drawPart3RegularNgon(n, s) {
+  const p3 = appState.p3;
+  const R = s / (2 * Math.sin(Math.PI / n));
+  const apothem = s / (2 * Math.tan(Math.PI / n));
+  const prog = p3.proofProgress;
+  const sep = prog * 0.35;
+
+  const verts = [];
+  for (let i = 0; i < n; i++) {
+    const ang = -Math.PI / 2 + (i * 2 * Math.PI) / n;
+    verts.push({ x: R * Math.cos(ang), z: R * Math.sin(ang) });
+  }
+
+  // Alas bidang segi-n
+  drawSlab3D(verts, 0.14, '#dcfce7', '#86efac', '#065f46', 0);
+
+  // Gambar n segitiga penyusun dari titik pusat
+  for (let i = 0; i < n; i++) {
+    const v1 = verts[i];
+    const v2 = verts[(i + 1) % n];
+    const midAng = Math.atan2((v1.z + v2.z) * 0.5, (v1.x + v2.x) * 0.5);
+    const dx = Math.cos(midAng) * sep;
+    const dz = Math.sin(midAng) * sep;
+    const triPts = [
+      { x: dx, z: dz },
+      { x: v1.x + dx, z: v1.z + dz },
+      { x: v2.x + dx, z: v2.z + dz }
+    ];
+    const isHighlight = (i === 0);
+    const fillTop = isHighlight && (prog > 0.05 || p3.proofDone) ? '#fb923c' : '#fde047';
+    const fillSide = isHighlight && (prog > 0.05 || p3.proofDone) ? '#ea580c' : '#eab308';
+    drawSlab3D(triPts, 0.09, fillTop, fillSide, '#92400e', 0.145);
+  }
+
+  // Garis apotema mengikuti pergeseran segitiga pertama (oranye) agar tidak terlepas
+  const m0x = (verts[0].x + verts[1].x) * 0.5;
+  const m0z = (verts[0].z + verts[1].z) * 0.5;
+  const midAng0 = Math.atan2(m0z, m0x);
+  const dx0 = Math.cos(midAng0) * sep;
+  const dz0 = Math.sin(midAng0) * sep;
+  drawLine3D({ x: dx0, y: 0.25, z: dz0 }, { x: m0x + dx0, y: 0.25, z: m0z + dz0 }, '#dc2626', 2.5, true);
+
+  drawLabel3D(`Segi-${n} (s = ${s})`, 0, 0.32, R + 0.9, '#0f172a', '#fde047', '#059669');
+  drawLabel3D(`Apotema ≈ ${formatNum(apothem)}`, dx0 + m0x * 1.45, 0.38, dz0 + m0z * 1.45, '#991b1b', '#ffffff', '#fca5a5', 10.5);
+
+  appState.scout.x = -R - 0.85;
+  appState.scout.z = R * 0.7;
+  appState.scout.pointing = prog > 0.05 || p3.tileProgress > 0;
+}
+
+function drawPart3Composite(variant) {
+  const p3 = appState.p3;
+  const sep = p3.proofProgress * 0.65;
+
+  if (variant === 'L') {
+    // Bentuk L: Bagian I (kiri tinggi 2x5) + Bagian II (kanan bawah 4x2)
+    drawSlab3D([
+      { x: -3 - sep * 0.5, z: -2.5 }, { x: -1 - sep * 0.5, z: -2.5 },
+      { x: -1 - sep * 0.5, z: 2.5 }, { x: -3 - sep * 0.5, z: 2.5 }
+    ], 0.14, '#fde047', '#eab308', '#92400e', 0.14);
+    drawSlab3D([
+      { x: -1 + sep * 0.5, z: 0.5 }, { x: 3 + sep * 0.5, z: 0.5 },
+      { x: 3 + sep * 0.5, z: 2.5 }, { x: -1 + sep * 0.5, z: 2.5 }
+    ], 0.14, '#6ee7b7', '#10b981', '#065f46', 0.14);
+
+    // Garis potong ungu putus-putus
+    drawLine3D({ x: -1, y: 0.3, z: 0.5 }, { x: -1, y: 0.3, z: 2.5 }, '#9333ea', 3.5, true);
+    drawLabel3D('Bagian I (2×5 = 10)', -2 - sep * 0.5, 0.42, -3.2, '#713f12', '#ffffff', '#fde047', 11);
+    drawLabel3D('Bagian II (4×2 = 8)', 1.2 + sep * 0.5, 0.42, 3.2, '#064e3b', '#ffffff', '#6ee7b7', 11);
+  } else if (variant === 'rumah') {
+    // Bentuk Rumah: Bagian I (Persegi panjang bawah 6x3) + Bagian II (Segitiga atap alas 6, tinggi 2)
+    drawSlab3D([
+      { x: -3, z: -0.5 + sep * 0.4 }, { x: 3, z: -0.5 + sep * 0.4 },
+      { x: 3, z: 2.5 + sep * 0.4 }, { x: -3, z: 2.5 + sep * 0.4 }
+    ], 0.14, '#6ee7b7', '#10b981', '#065f46', 0.14);
+    drawSlab3D([
+      { x: -3, z: -0.5 - sep * 0.4 }, { x: 3, z: -0.5 - sep * 0.4 }, { x: 0, z: -2.5 - sep * 0.4 }
+    ], 0.14, '#fde047', '#eab308', '#92400e', 0.14);
+
+    drawLine3D({ x: -3, y: 0.3, z: -0.5 }, { x: 3, y: 0.3, z: -0.5 }, '#9333ea', 3.5, true);
+    drawLabel3D('Bagian I: Persegi Panjang (6×3 = 18)', 0, 0.42, 3.25 + sep * 0.4, '#064e3b', '#ffffff', '#6ee7b7', 11);
+    drawLabel3D('Bagian II: Segitiga (½×6×2 = 6)', 0, 0.42, -3.2 - sep * 0.4, '#713f12', '#ffffff', '#fde047', 11);
+  } else {
+    // Bentuk T: Palang atas 6x2 + Batang bawah 2x3
+    drawSlab3D([
+      { x: -3, z: -2.5 - sep * 0.4 }, { x: 3, z: -2.5 - sep * 0.4 },
+      { x: 3, z: -0.5 - sep * 0.4 }, { x: -3, z: -0.5 - sep * 0.4 }
+    ], 0.14, '#fde047', '#eab308', '#92400e', 0.14);
+    drawSlab3D([
+      { x: -1, z: -0.5 + sep * 0.4 }, { x: 1, z: -0.5 + sep * 0.4 },
+      { x: 1, z: 2.5 + sep * 0.4 }, { x: -1, z: 2.5 + sep * 0.4 }
+    ], 0.14, '#6ee7b7', '#10b981', '#065f46', 0.14);
+
+    drawLine3D({ x: -1, y: 0.3, z: -0.5 }, { x: 1, y: 0.3, z: -0.5 }, '#9333ea', 3.5, true);
+    drawLabel3D('Bagian I (6×2 = 12)', 0, 0.42, -3.2 - sep * 0.4, '#713f12', '#ffffff', '#fde047', 11);
+    drawLabel3D('Bagian II (2×3 = 6)', 0, 0.42, 3.25 + sep * 0.4, '#064e3b', '#ffffff', '#6ee7b7', 11);
+  }
+
+  appState.scout.x = -3.8;
+  appState.scout.z = 2.6;
+  appState.scout.pointing = true;
+}
+
+/**********************************************************************
+ * 7. LOOP RENDER UTAMA 60FPS & KONTROL KAMERA
+ **********************************************************************/
+let lastFrameTime = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min((now - lastFrameTime) / 1000, 0.05);
+  lastFrameTime = now;
+  appState.time += dt;
+
+  // Interpolasi kamera halus
+  appState.camYaw += (appState.targetYaw - appState.camYaw) * Math.min(1, dt * 8);
+  appState.camPitch += (appState.targetPitch - appState.camPitch) * Math.min(1, dt * 8);
+  appState.zoom += (appState.targetZoom - appState.zoom) * Math.min(1, dt * 9);
+  appState.panX += (appState.targetPanX - appState.panX) * Math.min(1, dt * 10);
+  appState.panY += (appState.targetPanY - appState.panY) * Math.min(1, dt * 10);
+
+  pendingLabels = [];
+  ctx.save();
+  ctx.scale(dpr, dpr);
+  drawEnvironment();
+
+  if (appState.section === 'menu') {
+    // Tampilan latar belakang ceria di menu utama: Pramuka melambaikan tangan di lapangan
+    drawSlab3D([
+      { x: -2.5, z: -2 }, { x: 2.5, z: -2 }, { x: 2.5, z: 2 }, { x: -2.5, z: 2 }
+    ], 0.14, '#fef08a', '#eab308', '#92400e');
+    drawScout3D(0, 0.14, 0, 0, { celebrating: true });
+  } else if (appState.section === 'part1') {
+    updateAndDrawPart1(dt);
+  } else if (appState.section === 'part2') {
+    updateAndDrawPart2(dt);
+  } else if (appState.section === 'part3') {
+    updateAndDrawPart3(dt);
+  }
+
+  flushPendingLabels();
+  ctx.restore();
+}
+requestAnimationFrame(loop);
+
+// Drag orbit kamera dengan mouse/touch
+let isDragging = false, prevDragX = 0, prevDragY = 0;
+canvas.addEventListener('pointerdown', (e) => {
+  ensureAudio();
+  isDragging = true;
+  prevDragX = e.clientX;
+  prevDragY = e.clientY;
+});
+window.addEventListener('pointermove', (e) => {
+  if (!isDragging) return;
+  const dx = e.clientX - prevDragX;
+  const dy = e.clientY - prevDragY;
+  appState.targetYaw -= dx * 0.007;
+  appState.targetPitch = Math.max(0.25, Math.min(1.56, appState.targetPitch + dy * 0.007));
+  prevDragX = e.clientX;
+  prevDragY = e.clientY;
+});
+window.addEventListener('pointerup', () => { isDragging = false; });
+
+canvas.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  stepZoom(e.deltaY > 0 ? -0.1 : 0.1);
+}, { passive: false });
+
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+  if (e.key === 'ArrowLeft') nudgePan(-28, 0);
+  else if (e.key === 'ArrowRight') nudgePan(28, 0);
+  else if (e.key === 'ArrowUp') nudgePan(0, -28);
+  else if (e.key === 'ArrowDown') nudgePan(0, 28);
+  else if (e.key === ' ') { e.preventDefault(); resetCameraView(); }
+});
+
+/**********************************************************************
+ * 8. LOGIKA NAVIGASI, KONTROL UI, DAN JEMBATAN RUMUS 3 LANGKAH
+ **********************************************************************/
+function goHomePage() {
+  if (window.parent && window.parent !== window) { window.parent.postMessage({ type: 'GO_HOME' }, '*'); }
+  return;
+  goToSection('menu');
+  const overlay = document.getElementById('home-menu-overlay');
+  if (overlay) overlay.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function goToSection(sec) {
+  appState.section = sec;
+  appState.scout.celebrating = false;
+  appState.scout.walking = false;
+  appState.scout.pointing = false;
+
+  ['menu', 'part1', 'part2', 'part3'].forEach(id => {
+    document.getElementById('nav-' + id).classList.toggle('active', id === sec);
+  });
+
+  const homeOverlay = document.getElementById('home-menu-overlay');
+  const panelLeft = document.getElementById('panel-left');
+  const rightCol = document.getElementById('right-hud-col');
+  const zoomCluster = document.getElementById('zoom-cluster');
+  const bridgeCard = document.getElementById('bridge-card');
+
+  const topHud = document.getElementById('top-hud');
+  const titleCard = document.getElementById('title-card');
+  const quickNav = document.getElementById('quick-nav-bar');
+  const wrapCam = document.getElementById('wrap-cam');
+  const wrapMode = document.getElementById('wrap-mode');
+  const menuModeSlot = document.getElementById('menu-mode-slot');
+  const rightHeaderCol = document.getElementById('right-header-col');
+  const navPart1 = document.getElementById('nav-part1');
+  const navPart2 = document.getElementById('nav-part2');
+  const navPart3 = document.getElementById('nav-part3');
+
+  if (sec === 'menu') {
+    if (topHud) topHud.classList.add('hidden');
+    if (wrapMode && menuModeSlot) menuModeSlot.appendChild(wrapMode);
+
+    homeOverlay.classList.remove('hidden');
+    panelLeft.classList.add('hidden');
+    rightCol.classList.add('hidden');
+    zoomCluster.classList.add('hidden');
+    return;
+  }
+
+  // Di Bagian 1, 2, 3: tampilkan top-hud (tanpa kotak judul & tanpa tombol bagian 1/2/3), pindahkan kotak Mode kembali ke kanan atas
+  if (topHud) topHud.classList.remove('hidden');
+  if (titleCard) titleCard.classList.add('hidden');
+  if (quickNav) quickNav.classList.remove('hidden');
+  if (navPart1) navPart1.classList.add('hidden');
+  if (navPart2) navPart2.classList.add('hidden');
+  if (navPart3) navPart3.classList.add('hidden');
+  if (wrapCam) wrapCam.classList.remove('hidden');
+  if (wrapMode && rightHeaderCol) rightHeaderCol.appendChild(wrapMode);
+
+  homeOverlay.classList.add('hidden');
+  panelLeft.classList.remove('hidden');
+  rightCol.classList.remove('hidden');
+  bridgeCard.classList.toggle('hidden', sec !== 'part3');
+
+  // Buka panel Bagian saat masuk, sehingga Pemandu & Jembatan Rumus terlipat otomatis dan kontrol zoom/sound/panah disembunyikan
+  setLeftPanelFolded(false);
+
+  requestAnimationFrame(syncTopHudSpacing);
+  if (sec === 'part1') renderPart1Controls();
+  else if (sec === 'part2') renderPart2Controls();
+  else if (sec === 'part3') renderPart3Controls();
+  requestAnimationFrame(() => { updateHpPanelPosition(); autoFitStageZoom(true); });
+}
+
+function updateStatusCard(title, descHtml) {
+  document.getElementById('status-title').textContent = title;
+  document.getElementById('status-desc').innerHTML = descHtml;
+}
+
+/* --- BAGIAN 1 KONTROL --- */
+function renderPart1Controls() {
+  document.getElementById('panel-left-icon').textContent = '🟨';
+  document.getElementById('panel-left-title').innerHTML = 'Bagian 1<span class="panel-subtitle"> • Pengertian Luas</span>';
+
+  const s = appState.p1;
+  const isTri = s.shape === 'segitiga';
+  const slidersHtml = isTri
+    ? `<div>
+         <div class="slider-row-head"><span>Alas Segitiga (a)</span><span class="slider-val-badge" id="p1-a-val">${s.a} petak</span></div>
+         <input type="range" min="4" max="8" step="2" value="${s.a}" oninput="updateP1Dim('a', this.value)">
+       </div>
+       <div>
+         <div class="slider-row-head"><span>Tinggi Segitiga (t)</span><span class="slider-val-badge" id="p1-t-val">${s.t} petak</span></div>
+         <input type="range" min="2" max="6" step="1" value="${s.t}" oninput="updateP1Dim('t', this.value)">
+       </div>`
+    : `<div>
+         <div class="slider-row-head"><span>Panjang Lapangan</span><span class="slider-val-badge" id="p1-w-val">${s.w} petak</span></div>
+         <input type="range" min="3" max="7" value="${s.w}" oninput="updateP1Dim('w', this.value)">
+       </div>
+       <div>
+         <div class="slider-row-head"><span>Lebar Lapangan</span><span class="slider-val-badge" id="p1-h-val">${s.h} petak</span></div>
+         <input type="range" min="2" max="6" value="${s.h}" oninput="updateP1Dim('h', this.value)">
+       </div>`;
+
+  document.getElementById('panel-left-body').innerHTML = `
+    <div>
+      <label class="ctrl-label">1. Pilih Bentuk Bidang</label>
+      <div class="btn-grid-2">
+        <button type="button" class="btn-3d action-btn ${!isTri ? 'bg-emerald' : 'bg-slate'}" style="padding:0.48rem 0.5rem;font-size:0.76rem;" onclick="setPart1Shape('persegi_panjang')">▭ Persegi Panjang</button>
+        <button type="button" class="btn-3d action-btn ${isTri ? 'bg-emerald' : 'bg-slate'}" style="padding:0.48rem 0.5rem;font-size:0.76rem;" onclick="setPart1Shape('segitiga')">🔺 Segitiga</button>
+      </div>
+    </div>
+
+    <div class="slider-box">${slidersHtml}</div>
+
+    <div class="btn-grid-2">
+      <button class="btn-3d action-btn bg-amber" onclick="startPart1Action('perimeter')">🚶 Aksi Keliling</button>
+      <button class="btn-3d action-btn bg-emerald" onclick="startPart1Action('area')">🟨 Aksi Luas</button>
+    </div>
+    <button class="btn-3d action-btn bg-slate" onclick="startPart1Action('idle')">🔄 Ulangi Bidang</button>
+
+    <div class="conclusion-box">
+      💡 <strong>Pengertian Luas:</strong><br>
+      <em>Luas adalah banyaknya satuan persegi (petak) yang menutupi seluruh permukaan tertutup suatu bangun datar${isTri ? ' (termasuk pasangan potongan teriris yang bernilai 1 petak utuh)' : ''}.</em>
+    </div>
+  `;
+
+  updateStatusCard(
+    isTri ? 'Keliling vs Luas Segitiga' : 'Keliling vs Luas',
+    isTri
+      ? 'Tekan <strong>Aksi Keliling</strong> untuk menyusuri pagar tepi segitiga, lalu tekan <strong>Aksi Luas</strong> untuk melihat petak penuh & pasangan petak terpotong berwarna sama!'
+      : 'Tekan <strong>Aksi Keliling</strong> untuk menyusuri pagar tepi, lalu tekan <strong>Aksi Luas</strong> untuk menutupi seluruh permukaan dalam dengan ubin kuning.'
+  );
+}
+
+function setPart1Shape(shape) {
+  appState.p1.shape = shape;
+  appState.p1.mode = 'idle';
+  appState.p1.progress = 0;
+  appState.p1.triCells = null;
+  appState.scout.celebrating = false;
+  renderPart1Controls();
+  requestAnimationFrame(() => autoFitStageZoom(false));
+}
+
+function updateP1Dim(key, val) {
+  appState.p1[key] = parseInt(val, 10);
+  document.getElementById(`p1-${key}-val`).textContent = `${val} petak`;
+  appState.p1.mode = 'idle';
+  appState.p1.progress = 0;
+  requestAnimationFrame(() => autoFitStageZoom(false));
+}
+
+function startPart1Action(mode) {
+  ensureAudio();
+  if (mode === 'idle') {
+    appState.p1.mode = 'idle';
+    appState.p1.progress = 0;
+    appState.p1.lastTileSound = -1;
+    appState.scout.celebrating = false;
+    updateStatusCard('Keliling vs Luas', 'Pilih <strong>Aksi Keliling</strong> atau <strong>Aksi Luas</strong> untuk membandingkan.');
+    return;
+  }
+  foldPanelThenRun(() => {
+    appState.p1.mode = mode;
+    appState.p1.progress = 0;
+    appState.p1.lastTileSound = -1;
+    appState.scout.celebrating = false;
+    if (mode === 'perimeter') {
+      updateStatusCard('🚶 Aksi Keliling Berjalan...', 'Perhatikan! Tokoh Pramuka hanya menyusuri <strong>garis pagar tepi luar</strong>.');
+    } else if (mode === 'area') {
+      updateStatusCard('🟨 Aksi Luas Berjalan...', 'Perhatikan! Tokoh Pramuka memasang <strong>ubin kuning menutupi seluruh permukaan dalam</strong> tanpa celah.');
+    }
+  });
+}
+
+/* --- BAGIAN 2 KONTROL --- */
+function renderPart2Controls() {
+  document.getElementById('panel-left-icon').textContent = '📚';
+  document.getElementById('panel-left-title').innerHTML = 'Bagian 2<span class="panel-subtitle"> • Perbandingan Benda</span>';
+
+  const opts = Object.values(OBJECTS_DB).map(o => `<option value="${o.id}">${o.icon} ${o.name}</option>`).join('');
+  document.getElementById('panel-left-body').innerHTML = `
+    <div>
+      <label class="ctrl-label">Pilih Benda A (Kiri)</label>
+      <select class="ctrl-select" id="sel-item-a" onchange="onPart2Select()">${opts}</select>
+    </div>
+    <div>
+      <label class="ctrl-label">Pilih Benda B (Kanan)</label>
+      <select class="ctrl-select" id="sel-item-b" onchange="onPart2Select()">${opts}</select>
+    </div>
+
+    <div class="btn-grid-2">
+      <button class="btn-3d action-btn bg-emerald" onclick="togglePart2Grid()">📏 Ukur Petak Satuan</button>
+      <button class="btn-3d action-btn bg-sky" onclick="togglePart2Overlay()">🔄 Tumpuk Benda</button>
+    </div>
+
+    <div id="p2-result-box" class="conclusion-box">
+      Pilih 2 benda lalu tekan <strong>Ukur Petak Satuan</strong> atau <strong>Tumpuk Benda</strong> untuk membuktikan perbandingannya!
+    </div>
+  `;
+
+  document.getElementById('sel-item-a').value = appState.p2.itemA;
+  document.getElementById('sel-item-b').value = appState.p2.itemB;
+  updatePart2Summary();
+}
+
+function onPart2Select() {
+  appState.p2.itemA = document.getElementById('sel-item-a').value;
+  appState.p2.itemB = document.getElementById('sel-item-b').value;
+  appState.p2.gridActive = false;
+  appState.p2.gridProgress = 0;
+  appState.p2.overlayActive = false;
+  appState.p2.overlayProgress = 0;
+  updatePart2Summary();
+}
+
+function togglePart2Grid() {
+  ensureAudio();
+  foldPanelThenRun(() => {
+    appState.p2.gridActive = !appState.p2.gridActive;
+    appState.p2.gridProgress = 0;
+    appState.p2.lastSoundCount = -1;
+    updatePart2Summary();
+  });
+}
+
+function togglePart2Overlay() {
+  ensureAudio();
+  foldPanelThenRun(() => {
+    appState.p2.overlayActive = !appState.p2.overlayActive;
+    playSliceSound();
+    updatePart2Summary();
+  });
+}
+
+function updatePart2Summary() {
+  const a = OBJECTS_DB[appState.p2.itemA];
+  const b = OBJECTS_DB[appState.p2.itemB];
+  const areaA = a.w * a.h;
+  const areaB = b.w * b.h;
+  let cmp = 'sama luas dengan';
+  if (areaA > areaB) cmp = 'lebih luas daripada';
+  else if (areaA < areaB) cmp = 'lebih sempit daripada';
+
+  const box = document.getElementById('p2-result-box');
+  if (box) {
+    if (appState.p2.gridActive || appState.p2.overlayActive) {
+      box.innerHTML = `📊 <strong>Hasil Pengamatan:</strong><br>${a.name} (<strong>${areaA} petak</strong>) <strong>${cmp}</strong> ${b.name} (<strong>${areaB} petak</strong>).`;
+    } else {
+      box.innerHTML = `Prediksi dulu: Menurutmu mana yang lebih luas, <strong>${a.name}</strong> atau <strong>${b.name}</strong>? Tekan tombol ukur untuk membuktikan!`;
+    }
+  }
+  updateStatusCard(
+    `Membandingkan ${a.icon} vs ${b.icon}`,
+    appState.p2.overlayActive
+      ? 'Benda A digeser ke atas Benda B untuk membandingkan luas permukaan secara langsung!'
+      : 'Gunakan <strong>Ukur Petak Satuan</strong> untuk menghitung ubin di kedua permukaan.'
+  );
+}
+
+/* --- BAGIAN 3 KONTROL & JEMBATAN RUMUS --- */
+function renderPart3Controls() {
+  document.getElementById('panel-left-icon').textContent = '✂️';
+  document.getElementById('panel-left-title').innerHTML = 'Bagian 3<span class="panel-subtitle"> • Luas & Rumus</span>';
+
+  const p3 = appState.p3;
+  document.getElementById('panel-left-body').innerHTML = `
+    <div>
+      <label class="ctrl-label">1. Pilih Bangun Datar</label>
+      <select class="ctrl-select" id="sel-p3-shape" onchange="onPart3ShapeChange(this.value)">
+        <option value="persegi">Persegi (s × s)</option>
+        <option value="persegi_panjang">Persegi Panjang (p × l)</option>
+        <option value="segitiga">Segitiga (½ × a × t)</option>
+        <option value="jajar_genjang">Jajar Genjang (Animasi Potong-Geser)</option>
+        <option value="belah_ketupat">Belah Ketupat (Animasi Kotak ½ × d1 × d2)</option>
+        <option value="layang_layang">Layang-Layang (Animasi Kotak ½ × d1 × d2)</option>
+        <option value="segi_5">Segi 5 Beraturan (Segilima)</option>
+        <option value="segi_6">Segi 6 Beraturan (Segienam)</option>
+        <option value="segi_8">Segi 8 Beraturan (Segidelapan)</option>
+        <option value="gabungan">Luas Bangun Gabungan (L / Rumah / T)</option>
+      </select>
+    </div>
+
+    <div id="p3-sliders" class="slider-box"></div>
+
+    <label class="toggle-pill">
+      <input type="checkbox" id="chk-hide-formula" ${appState.hideFormula ? 'checked' : ''} onchange="onToggleHideFormula(this.checked)">
+      <span>🙈 Tutup Rumus Awal (Mode Tanya Jawab)</span>
+    </label>
+
+    <div id="p3-action-grid" class="btn-grid-2">
+      <button id="btn-p3-tiles" class="btn-3d action-btn bg-amber" onclick="startPart3Tiles()">🧱 Isi Petak Satuan</button>
+      <button id="btn-p3-proof" class="btn-3d action-btn bg-purple" onclick="startPart3Proof()">✂️ Pembuktian Rumus</button>
+    </div>
+    <button class="btn-3d action-btn bg-slate" onclick="resetPart3Anims()">🔄 Ulangi Bidang</button>
+  `;
+
+  document.getElementById('sel-p3-shape').value = (p3.shape === 'segi_n') ? ('segi_' + p3.ngonN) : p3.shape;
+  syncPart3ActionButtons();
+  renderPart3Sliders();
+  updatePart3Bridge();
+  requestAnimationFrame(() => autoFitStageZoom(false));
+}
+
+
+function syncPart3ActionButtons() {
+  const isRectLike = (appState.p3.shape === 'persegi' || appState.p3.shape === 'persegi_panjang');
+  const grid = document.getElementById('p3-action-grid');
+  const btnTiles = document.getElementById('btn-p3-tiles');
+  if (btnTiles) btnTiles.classList.toggle('hidden', !isRectLike);
+  if (grid) grid.style.gridTemplateColumns = isRectLike ? '1fr 1fr' : '1fr';
+}
+
+function onPart3ShapeChange(val) {
+  if (val === 'segi_5' || val === 'segi_6' || val === 'segi_8') {
+    appState.p3.shape = 'segi_n';
+    appState.p3.ngonN = parseInt(val.split('_')[1], 10);
+  } else {
+    appState.p3.shape = val;
+  }
+  resetPart3Anims();
+  syncPart3ActionButtons();
+  renderPart3Sliders();
+  updatePart3Bridge();
+}
+
+function renderPart3Sliders() {
+  const p3 = appState.p3;
+  const box = document.getElementById('p3-sliders');
+  if (!box) return;
+
+  const mkSlider = (key, label, min, max, val, step = 1) => `
+    <div>
+      <div class="slider-row-head"><span>${label}</span><span class="slider-val-badge" id="p3-val-${key}">${val} petak</span></div>
+      <input type="range" min="${min}" max="${max}" step="${step}" value="${val}" oninput="updateP3Dim('${key}', this.value)">
+    </div>
+  `;
+
+  if (p3.shape === 'persegi') {
+    box.innerHTML = mkSlider('s', 'Panjang Sisi (s)', 2, 7, p3.s);
+  } else if (p3.shape === 'persegi_panjang') {
+    box.innerHTML = mkSlider('p', 'Panjang (p)', 3, 8, p3.p) + mkSlider('l', 'Lebar (l)', 2, 6, p3.l);
+  } else if (p3.shape === 'segitiga') {
+    box.innerHTML = mkSlider('a', 'Alas (a)', 2, 8, p3.a, 2) + mkSlider('t', 'Tinggi (t)', 2, 6, p3.t);
+  } else if (p3.shape === 'jajar_genjang') {
+    box.innerHTML = mkSlider('a', 'Alas (a)', 3, 7, p3.a) + mkSlider('t', 'Tinggi (t)', 2, 5, p3.t);
+  } else if (p3.shape === 'belah_ketupat' || p3.shape === 'layang_layang') {
+    box.innerHTML = mkSlider('d1', 'Diagonal 1 (d1)', 4, 8, p3.d1, 2) + mkSlider('d2', 'Diagonal 2 (d2)', 2, 8, p3.d2, 2);
+  } else if (p3.shape === 'segi_n') {
+    if (![5, 6, 8].includes(p3.ngonN)) p3.ngonN = 5;
+    const ngonNames = { 5:'Segilima', 6:'Segienam', 8:'Segidelapan' };
+    const nBtns = [5, 6, 8].map(val => {
+      const active = p3.ngonN === val;
+      return `<button type="button" onclick="updateP3NgonN(${val})" class="btn-3d" style="padding:0.42rem 0.35rem;font-size:0.74rem;border-radius:0.65rem;background:${active ? '#059669' : '#f1f5f9'};color:${active ? '#ffffff' : '#1e293b'};border-color:${active ? '#ffffff' : '#cbd5e1'};">${val} (${ngonNames[val]})</button>`;
+    }).join('');
+    box.innerHTML =
+      `<div>
+        <div class="slider-row-head" style="margin-bottom:0.35rem;"><span>Pilih Jumlah Segi (n)</span><span class="slider-val-badge" id="p3-val-ngonN">${p3.ngonN} Segi (${ngonNames[p3.ngonN]})</span></div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0.35rem;">${nBtns}</div>
+      </div>` +
+      mkSlider('ngonS', 'Panjang Sisi (s)', 2, 5, p3.ngonS);
+  } else if (p3.shape === 'gabungan') {
+    box.innerHTML = `
+      <label class="ctrl-label" style="margin-bottom:0.1rem;">Pilih Bentuk Gabungan:</label>
+      <select class="ctrl-select" onchange="appState.p3.compVariant=this.value; resetPart3Anims(); updatePart3Bridge();">
+        <option value="L" ${p3.compVariant==='L'?'selected':''}>Bentuk L (2 Persegi Panjang)</option>
+        <option value="rumah" ${p3.compVariant==='rumah'?'selected':''}>Bentuk Rumah (Persegi Panjang + Segitiga)</option>
+        <option value="T" ${p3.compVariant==='T'?'selected':''}>Bentuk T (2 Persegi Panjang)</option>
+      </select>
+    `;
+  }
+}
+
+function updateP3Dim(key, val) {
+  appState.p3[key] = parseInt(val, 10);
+  const badge = document.getElementById('p3-val-' + key);
+  if (badge) badge.textContent = `${val} petak`;
+  resetPart3Anims();
+  updatePart3Bridge();
+  requestAnimationFrame(() => autoFitStageZoom(false));
+}
+
+function startPart3Tiles() {
+  if (appState.p3.shape !== 'persegi' && appState.p3.shape !== 'persegi_panjang') return;
+  ensureAudio();
+  foldPanelThenRun(() => {
+    appState.p3.tileAnimActive = true;
+    appState.p3.tileProgress = 0;
+    appState.p3.lastTileIdx = -1;
+    appState.scout.celebrating = false;
+    updateStatusCard('🧱 Mengisi Petak Satuan...', 'Amati jumlah petak yang menutupi bidang ini!');
+  });
+}
+
+function startPart3Proof() {
+  ensureAudio();
+  foldPanelThenRun(() => {
+    playSliceSound();
+    appState.p3.proofAnimActive = true;
+    appState.p3.proofProgress = 0;
+    appState.p3.proofDone = false;
+    appState.scout.celebrating = false;
+  const msgMap = {
+    jajar_genjang: '✂️ Segitiga kiri dipotong sepanjang garis tinggi dan digeser ke kanan menjadi Persegi Panjang!',
+    segitiga: '📐 Lihat! Persegi panjang bayangan terbagi tepat menjadi 2 segitiga sama besar.',
+    belah_ketupat: '💎 Keempat segitiga di dalam belah ketupat tepat setengah dari kotak pembungkus d1 × d2!',
+    layang_layang: '🪁 Keempat segitiga di dalam layang-layang tepat setengah dari kotak pembungkus d1 × d2!',
+    segi_n: '🔶 Bidang segi-n beraturan terbagi tepat menjadi n segitiga sama besar dari titik pusatnya!',
+    gabungan: '💜 Garis putus-putus ungu membagi bangun menjadi Bagian I & Bagian II agar mudah dihitung.'
+  };
+    updateStatusCard('✂️ Animasi Pembuktian Rumus', msgMap[appState.p3.shape] || 'Memperhatikan susunan baris dan kolom petak satuan!');
+  });
+}
+
+function resetPart3Anims() {
+  appState.p3.tileAnimActive = false;
+  appState.p3.tileProgress = 0;
+  appState.p3.proofAnimActive = false;
+  appState.p3.proofProgress = 0;
+  appState.p3.proofDone = false;
+  appState.scout.celebrating = false;
+  const isRectLike = (appState.p3.shape === 'persegi' || appState.p3.shape === 'persegi_panjang');
+  updateStatusCard('Eksplorasi Bangun Datar', isRectLike ? 'Tekan <strong>Isi Petak Satuan</strong> atau <strong>Pembuktian Rumus</strong>!' : 'Tekan <strong>Pembuktian Rumus</strong> untuk melihat animasi asal-usul rumusnya!');
+}
+
+function computePart3Area() {
+  const p3 = appState.p3;
+  if (p3.shape === 'persegi') return p3.s * p3.s;
+  if (p3.shape === 'persegi_panjang') return p3.p * p3.l;
+  if (p3.shape === 'segitiga') return 0.5 * p3.a * p3.t;
+  if (p3.shape === 'jajar_genjang') return p3.a * p3.t;
+  if (p3.shape === 'belah_ketupat' || p3.shape === 'layang_layang') return 0.5 * p3.d1 * p3.d2;
+  if (p3.shape === 'segi_n') {
+    const apothem = p3.ngonS / (2 * Math.tan(Math.PI / p3.ngonN));
+    return Math.round(0.5 * p3.ngonN * p3.ngonS * apothem * 100) / 100;
+  }
+  if (p3.shape === 'gabungan') return p3.compVariant === 'rumah' ? 24 : 18;
+  return 0;
+}
+
+function onToggleHideFormula(checked) {
+  appState.hideFormula = checked;
+  appState.formulaRevealed = !checked;
+  applyBridgeVisibility();
+}
+
+function toggleFormulaReveal() {
+  appState.formulaRevealed = !appState.formulaRevealed;
+  applyBridgeVisibility();
+}
+
+function applyBridgeVisibility() {
+  const promptEl = document.getElementById('bridge-hidden-prompt');
+  const revWrap = document.getElementById('bridge-revealed-wrap');
+  const btn = document.getElementById('btn-reveal-formula');
+  if (!promptEl || !revWrap || !btn) return;
+
+  const show = !appState.hideFormula || appState.formulaRevealed;
+  promptEl.classList.toggle('hidden', show);
+  revWrap.classList.toggle('hidden', !show);
+  btn.textContent = show ? '🙈 Tutup Rumus' : '🔓 Buka Rumus';
+  requestAnimationFrame(() => { syncZoomClusterVisibility(); autoFitStageZoom(false); });
+}
+
+function updatePart3Bridge() {
+  const p3 = appState.p3;
+  let heading = '', s1 = '', s2 = '', s3 = '';
+  const area = computePart3Area();
+
+  if (p3.shape === 'persegi') {
+    heading = 'Persegi';
+    s1 = `Ada <strong>${p3.s} baris</strong> petak dan setiap baris berisi <strong>${p3.s} petak</strong>.`;
+    s2 = `Penjumlahan berulang ${p3.s} sebanyak ${p3.s} kali ➜ <strong>${p3.s} × ${p3.s}</strong>.`;
+    s3 = `<div class="formula-box">L = s × s</div><div style="margin-top:0.35rem;">Luas = ${p3.s} × ${p3.s} = <strong>${area} petak satuan</strong> 🏆</div>`;
+  } else if (p3.shape === 'persegi_panjang') {
+    heading = 'Persegi Panjang';
+    s1 = `Terdapat <strong>${p3.l} baris</strong> dengan masing-masing <strong>${p3.p} petak</strong> mendatar.`;
+    s2 = `Luas seluruh permukaan = banyak kolom (p) × banyak baris (l) ➜ <strong>${p3.p} × ${p3.l}</strong>.`;
+    s3 = `<div class="formula-box">L = p × l</div><div style="margin-top:0.35rem;">Luas = ${p3.p} × ${p3.l} = <strong>${area} petak satuan</strong> 🏆</div>`;
+  } else if (p3.shape === 'segitiga') {
+    heading = 'Segitiga';
+    s1 = `Segitiga beralas <strong>${p3.a}</strong> dan tinggi <strong>${p3.t}</strong> berada tepat di dalam persegi panjang bayangan (${p3.a} × ${p3.t} = ${p3.a * p3.t} petak).`;
+    s2 = `Segitiga kuning menutupi <strong>tepat setengah (½)</strong> dari persegi panjang tersebut.`;
+    s3 = `<div class="formula-box">L = ½ × a × t</div><div style="margin-top:0.35rem;">Luas = ½ × ${p3.a} × ${p3.t} = <strong>${area} petak satuan</strong> 🏆</div>`;
+  } else if (p3.shape === 'jajar_genjang') {
+    heading = 'Jajar Genjang';
+    s1 = `Jajar genjang memiliki alas <strong>${p3.a}</strong> dan tinggi tegak lurus <strong>${p3.t}</strong>.`;
+    s2 = `Setelah segitiga kiri dipotong dan digeser ke kanan, bentuknya berubah menjadi <strong>Persegi Panjang (${p3.a} × ${p3.t})</strong>!`;
+    s3 = `<div class="formula-box">L = a × t</div><div style="margin-top:0.35rem;">Luas = ${p3.a} × ${p3.t} = <strong>${area} petak satuan</strong> 🏆</div>`;
+  } else if (p3.shape === 'belah_ketupat') {
+    heading = 'Belah Ketupat';
+    s1 = `Belah ketupat memiliki diagonal <strong>d1 = ${p3.d1}</strong> dan <strong>d2 = ${p3.d2}</strong> di dalam kotak ${p3.d1} × ${p3.d2} (${p3.d1 * p3.d2} petak).`;
+    s2 = `Setiap bagian segitiga di dalam belah ketupat berpasangan sama besar dengan segitiga biru di luar ➜ tepat <strong>½ dari kotak</strong>!`;
+    s3 = `<div class="formula-box">L = ½ × d1 × d2</div><div style="margin-top:0.35rem;">Luas = ½ × ${p3.d1} × ${p3.d2} = <strong>${area} petak satuan</strong> 🏆</div>`;
+  } else if (p3.shape === 'layang_layang') {
+    heading = 'Layang-Layang';
+    s1 = `Layang-layang memiliki diagonal mendatar <strong>d1 = ${p3.d1}</strong> dan diagonal tegak <strong>d2 = ${p3.d2}</strong> di dalam kotak ${p3.d1} × ${p3.d2} (${p3.d1 * p3.d2} petak).`;
+    s2 = `2 segitiga atas dan 2 segitiga bawah di dalam layang-layang berpasangan sama besar dengan 4 segitiga biru di sudut kotak ➜ tepat <strong>½ dari kotak</strong>!`;
+    s3 = `<div class="formula-box">L = ½ × d1 × d2</div><div style="margin-top:0.35rem;">Luas = ½ × ${p3.d1} × ${p3.d2} = <strong>${area} petak satuan</strong> 🏆</div>`;
+  } else if (p3.shape === 'segi_n') {
+    const n = p3.ngonN;
+    const s = p3.ngonS;
+    const apothem = s / (2 * Math.tan(Math.PI / n));
+    const apStr = formatNum(apothem);
+    if (n === 5) {
+      heading = 'Segi 5 Beraturan (Segilima)';
+      s1 = `Segilima beraturan memiliki <strong>5 sisi sama panjang (s = ${s})</strong> dan terbagi menjadi <strong>5 segitiga sama besar</strong> dari titik pusatnya.`;
+      s2 = `Luas 1 segitiga = ½ × s × apotema (≈ ${apStr}). Karena ada <strong>5 segitiga</strong> ➜ <strong>5 × (½ × ${s} × ${apStr})</strong>.`;
+      s3 = `<div class="formula-box">L Segilima = 5 × (½ × s × apotema) = 2,5 × s × apotema</div><div style="margin-top:0.35rem;">Luas = 2,5 × ${s} × ${apStr} ≈ <strong>${formatNum(area)} petak satuan</strong> 🏆</div>`;
+    } else if (n === 6) {
+      heading = 'Segi 6 Beraturan (Segienam)';
+      s1 = `Segienam beraturan memiliki <strong>6 sisi sama panjang (s = ${s})</strong> dan istimewanya terbagi menjadi <strong>6 segitiga sama sisi</strong>!`;
+      s2 = `Luas 1 segitiga = ½ × s × apotema (≈ ${apStr}). Karena ada <strong>6 segitiga</strong> ➜ <strong>6 × (½ × ${s} × ${apStr}) = 3 × ${s} × ${apStr}</strong>.`;
+      s3 = `<div class="formula-box">L Segienam = 6 × (½ × s × apotema) = 3 × s × apotema</div><div style="margin-top:0.35rem;">Luas = 3 × ${s} × ${apStr} ≈ <strong>${formatNum(area)} petak satuan</strong> 🏆</div>`;
+    } else {
+      heading = 'Segi 8 Beraturan (Segidelapan)';
+      s1 = `Segidelapan beraturan memiliki <strong>8 sisi sama panjang (s = ${s})</strong> dan terbagi menjadi <strong>8 segitiga sama kaki</strong> dari titik pusatnya.`;
+      s2 = `Luas 1 segitiga = ½ × s × apotema (≈ ${apStr}). Karena ada <strong>8 segitiga</strong> ➜ <strong>8 × (½ × ${s} × ${apStr}) = 4 × ${s} × ${apStr}</strong>.`;
+      s3 = `<div class="formula-box">L Segidelapan = 8 × (½ × s × apotema) = 4 × s × apotema</div><div style="margin-top:0.35rem;">Luas = 4 × ${s} × ${apStr} ≈ <strong>${formatNum(area)} petak satuan</strong> 🏆</div>`;
+    }
+  } else if (p3.shape === 'gabungan') {
+    heading = 'Bangun Gabungan';
+    if (p3.compVariant === 'L') {
+      s1 = 'Bangun huruf L dipotong garis ungu menjadi <strong>Bagian I (2×5)</strong> dan <strong>Bagian II (4×2)</strong>.';
+      s2 = 'Luas I = 2 × 5 = <strong>10 petak</strong>; Luas II = 4 × 2 = <strong>8 petak</strong>.';
+    } else if (p3.compVariant === 'rumah') {
+      s1 = 'Bangun rumah dipotong garis ungu menjadi <strong>Bagian I Persegi Panjang (6×3)</strong> dan <strong>Bagian II Segitiga (a=6, t=2)</strong>.';
+      s2 = 'Luas I = 6 × 3 = <strong>18 petak</strong>; Luas II = ½ × 6 × 2 = <strong>6 petak</strong>.';
+    } else {
+      s1 = 'Bangun huruf T dipotong garis ungu menjadi <strong>Bagian I (6×2)</strong> dan <strong>Bagian II (2×3)</strong>.';
+      s2 = 'Luas I = 6 × 2 = <strong>12 petak</strong>; Luas II = 2 × 3 = <strong>6 petak</strong>.';
+    }
+    s3 = `<div class="formula-box">L = Luas I + Luas II</div><div style="margin-top:0.35rem;">Luas Total = <strong>${area} petak satuan</strong> 🏆</div>`;
+  }
+
+  document.getElementById('bridge-heading').innerHTML = `Jembatan Rumus<span class="bridge-heading-extra"> • ${heading}</span>`;
+  document.getElementById('bridge-step1').innerHTML = s1;
+  document.getElementById('bridge-step2').innerHTML = s2;
+  document.getElementById('bridge-step3').innerHTML = s3;
+
+  appState.formulaRevealed = !appState.hideFormula;
+  applyBridgeVisibility();
+}
+
+/* --- KONTROL DROPDOWN, PANEL LIPAT, ZOOM, PAN & MODAL --- */
+function toggleDropdown(menuId, ev) {
+  if (ev) ev.stopPropagation();
+  const target = document.getElementById(menuId);
+  const wasHidden = target.classList.contains('hidden');
+  document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.add('hidden'));
+  if (wasHidden) target.classList.remove('hidden');
+}
+document.addEventListener('click', () => {
+  document.querySelectorAll('.dropdown-menu').forEach(m => m.classList.add('hidden'));
+});
+
+function setCameraMode(mode) {
+  appState.cameraMode = mode;
+  if (mode === 'iso') {
+    appState.targetYaw = 0.56;
+    appState.targetPitch = 0.72;
+    document.getElementById('cam-btn-icon').textContent = '🎥';
+    document.getElementById('cam-btn-label').textContent = 'Isometrik 3D';
+    document.getElementById('opt-cam-iso').classList.add('selected');
+    document.getElementById('opt-cam-top').classList.remove('selected');
+    document.getElementById('opt-cam-iso').lastElementChild.textContent = '✓';
+    document.getElementById('opt-cam-top').lastElementChild.textContent = '';
+  } else {
+    appState.targetYaw = 0;
+    appState.targetPitch = 1.56;
+    document.getElementById('cam-btn-icon').textContent = '🗺️';
+    document.getElementById('cam-btn-label').textContent = 'Atas 2D';
+    document.getElementById('opt-cam-top').classList.add('selected');
+    document.getElementById('opt-cam-iso').classList.remove('selected');
+    document.getElementById('opt-cam-top').lastElementChild.textContent = '✓';
+    document.getElementById('opt-cam-iso').lastElementChild.textContent = '';
+  }
+}
+
+function setDisplayMode(mode) {
+  appState.displayMode = mode;
+  document.body.classList.toggle('mode-ifp', mode === 'ifp');
+  document.body.classList.toggle('mode-hp', mode === 'hp');
+  if (mode === 'ifp') {
+    document.getElementById('mode-btn-icon').textContent = '🖥️';
+    document.getElementById('mode-btn-label').textContent = 'Mode PID / Laptop';
+    document.getElementById('opt-mode-ifp').classList.add('selected');
+    document.getElementById('opt-mode-hp').classList.remove('selected');
+    document.getElementById('opt-mode-ifp').lastElementChild.textContent = '✓';
+    document.getElementById('opt-mode-hp').lastElementChild.textContent = '';
+  } else {
+    document.getElementById('mode-btn-icon').textContent = '📱';
+    document.getElementById('mode-btn-label').textContent = 'Mode HP / Tablet';
+    document.getElementById('opt-mode-hp').classList.add('selected');
+    document.getElementById('opt-mode-ifp').classList.remove('selected');
+    document.getElementById('opt-mode-hp').lastElementChild.textContent = '✓';
+    document.getElementById('opt-mode-ifp').lastElementChild.textContent = '';
+  }
+  requestAnimationFrame(() => { updateHpPanelPosition(); autoFitStageZoom(false); });
+}
+
+
+function formatNum(v) {
+  return Number.isInteger(v) ? String(v) : v.toFixed(2).replace(/\.?0+$/, '');
+}
+
+function updateP3NgonN(val) {
+  const n = parseInt(val, 10);
+  appState.p3.ngonN = [5, 6, 8].includes(n) ? n : 5;
+  const sel = document.getElementById('sel-p3-shape');
+  if (sel) sel.value = 'segi_' + appState.p3.ngonN;
+  renderPart3Sliders();
+  resetPart3Anims();
+  updatePart3Bridge();
+}
+
+
+function syncTopHudSpacing() {
+  const rightHdr = document.getElementById('right-header-col');
+  const rightCol = document.getElementById('right-hud-col');
+  if (!rightHdr || !rightCol) return;
+  const r = rightHdr.getBoundingClientRect();
+  const minTop = Math.max(54, Math.ceil(r.bottom + 10));
+  rightCol.style.top = minTop + 'px';
+}
+window.addEventListener('resize', () => { syncTopHudSpacing(); updateHpPanelPosition(); autoFitStageZoom(false); });
+
+function toggleTitleCard() {
+  const card = document.getElementById('title-card');
+  const btn = document.getElementById('btn-fold-title');
+  if (!card || !btn) return;
+  const folded = card.classList.toggle('title-folded');
+  btn.textContent = folded ? '🔽' : '🔼';
+  requestAnimationFrame(syncTopHudSpacing);
+}
+
+
+function updateHpPanelPosition() {
+  // Kotak Bagian selalu menempel di bawah; tombol sound/zoom/panah disembunyikan saat kotak Bagian terbuka
+  const panelLeft = document.getElementById('panel-left');
+  if (panelLeft) panelLeft.style.bottom = '';
+}
+
+function setStatusCardFolded(folded) {
+  const c = document.getElementById('status-card');
+  if (!c) return;
+  c.classList.toggle('folded', folded);
+  const btn = c.querySelector('.panel-fold-btn');
+  if (btn) btn.textContent = folded ? '🔽' : '🔼';
+}
+
+function setBridgeCardFolded(folded) {
+  const b = document.getElementById('bridge-card');
+  if (!b) return;
+  b.classList.toggle('folded', folded);
+  const btn = document.getElementById('btn-fold-bridge');
+  if (btn) btn.textContent = folded ? '🔽' : '🔼';
+}
+
+function syncZoomClusterVisibility() {
+  const zoomCl = document.getElementById('zoom-cluster');
+  const p = document.getElementById('panel-left');
+  const b = document.getElementById('bridge-card');
+  if (!zoomCl || !p || appState.section === 'menu') return;
+  const leftOpen = !p.classList.contains('panel-folded');
+  if (leftOpen) {
+    zoomCl.classList.add('hidden');
+    return;
+  }
+  // Jika Jembatan Rumus terbuka dan besar hingga menyentuh area tombol kanan bawah, tutup tombol sound/panah/zoom
+  const bridgeOpen = b && !b.classList.contains('hidden') && !b.classList.contains('folded');
+  if (bridgeOpen) {
+    zoomCl.classList.remove('hidden');
+    const br = b.getBoundingClientRect();
+    const zr = zoomCl.getBoundingClientRect();
+    if (br.bottom + 8 >= zr.top || appState.displayMode === 'hp') {
+      zoomCl.classList.add('hidden');
+      return;
+    }
+  }
+  zoomCl.classList.remove('hidden');
+}
+
+function setLeftPanelFolded(folded) {
+  const p = document.getElementById('panel-left');
+  if (!p) return;
+  p.classList.toggle('panel-folded', folded);
+  const btn = document.getElementById('btn-fold-left');
+  if (btn) btn.textContent = folded ? '🔼' : '🔽 Lipat';
+  if (!folded) {
+    // Jika kotak Bagian terbuka: tutup tombol sound/zoom/panah & lipat Jembatan Rumus jika ada (tidak memengaruhi Pemandu)
+    setBridgeCardFolded(true);
+  }
+  syncZoomClusterVisibility();
+  requestAnimationFrame(() => autoFitStageZoom(false));
+}
+
+function foldPanelThenRun(callback) {
+  const p = document.getElementById('panel-left');
+  const wasOpen = p && !p.classList.contains('panel-folded');
+  if (wasOpen) {
+    setLeftPanelFolded(true);
+    setTimeout(callback, 260);
+  } else {
+    callback();
+  }
+}
+
+function toggleLeftPanel() {
+  const p = document.getElementById('panel-left');
+  if (!p) return;
+  const willFold = !p.classList.contains('panel-folded');
+  setLeftPanelFolded(willFold);
+}
+
+function toggleStatusCard() {
+  const c = document.getElementById('status-card');
+  if (!c) return;
+  const willFold = !c.classList.contains('folded');
+  setStatusCardFolded(willFold);
+  syncZoomClusterVisibility();
+  requestAnimationFrame(() => { syncZoomClusterVisibility(); autoFitStageZoom(false); });
+}
+
+function toggleBridgeFold() {
+  const b = document.getElementById('bridge-card');
+  if (!b) return;
+  const willFold = !b.classList.contains('folded');
+  setBridgeCardFolded(willFold);
+  if (!willFold) {
+    // Jika Jembatan Rumus dibuka: lipat kotak Bagian otomatis
+    setLeftPanelFolded(true);
+  }
+  syncZoomClusterVisibility();
+  requestAnimationFrame(() => { syncZoomClusterVisibility(); autoFitStageZoom(false); });
+}
+
+function stepZoom(delta) {
+  appState.targetZoom = Math.max(0.5, Math.min(2.6, appState.targetZoom + delta));
+  const pct = Math.round((appState.targetZoom / (appState.baseFitZoom || 1)) * 100);
+  document.getElementById('btn-zoom-reset').textContent = pct + '%';
+}
+
+function resetZoom() {
+  appState.targetZoom = appState.baseFitZoom || 1.0;
+  document.getElementById('btn-zoom-reset').textContent = '100%';
+}
+
+function nudgePan(dx, dy) {
+  appState.targetPanX = Math.max(-280, Math.min(280, appState.targetPanX + dx));
+  appState.targetPanY = Math.max(-220, Math.min(220, appState.targetPanY + dy));
+}
+
+function resetCameraView() {
+  appState.targetPanX = 0;
+  appState.targetPanY = 0;
+  resetZoom();
+  setCameraMode(appState.cameraMode);
+}
+
+function toggleInfoModal(show) {
+  document.getElementById('modal-info').classList.toggle('hidden', !show);
+}
+
+// Auto-deteksi mode perangkat awal & set tampilan awal menu
+if (window.innerWidth < 768) setDisplayMode('hp');
+else setDisplayMode('ifp');
+goToSection('menu');
+requestAnimationFrame(syncTopHudSpacing);
+</script>
+
+<script>
+(function() {
+  var P1_REQUIRED = ['persegi_panjang', 'segitiga'];
+  var P3_ALL_SHAPES = ['persegi','persegi_panjang','segitiga','jajar_genjang','belah_ketupat','layang_layang','segi_5','segi_6','segi_8','gabungan'];
+
+  var stateLuas = {
+    opened: { part1: false, part2: false, part3: false },
+    p1Shapes: [],
+    p2Grid: false,
+    p2Overlay: false,
+    p3Shapes: []
+  };
+  var congratsSent = false;
+  var waitTimer = null;
+
+  function addUnique(arr, val) {
+    if (val && arr.indexOf(val) === -1) arr.push(val);
+  }
+
+  function getActiveP3Key() {
+    if (typeof appState === 'undefined' || !appState.p3) return null;
+    if (appState.p3.shape === 'segi_n') {
+      var n = appState.p3.ngonN;
+      if (n === 5 || n === 6 || n === 8) return 'segi_' + n;
+      return null;
+    }
+    return appState.p3.shape;
+  }
+
+  function isPart1Done() {
+    return P1_REQUIRED.every(function(s) { return stateLuas.p1Shapes.indexOf(s) !== -1; });
+  }
+  function isPart2Done() {
+    return !!(stateLuas.p2Grid && stateLuas.p2Overlay);
+  }
+  function isPart3Done() {
+    return P3_ALL_SHAPES.every(function(s) { return stateLuas.p3Shapes.indexOf(s) !== -1; });
+  }
+  function isAllLuasDone() {
+    return !!(stateLuas.opened.part1 && stateLuas.opened.part2 && stateLuas.opened.part3 && isPart1Done() && isPart2Done() && isPart3Done());
+  }
+
+  function isAnimRunning() {
+    if (typeof appState === 'undefined') return false;
+    var p1Busy = !!(appState.p1 && appState.p1.animActive);
+    var p2Busy = !!(appState.p2 && appState.p2.gridActive && appState.p2.gridProgress < 1);
+    var p3Busy = !!(appState.p3 && (appState.p3.tilesAnimActive || appState.p3.proofAnimActive));
+    return p1Busy || p2Busy || p3Busy;
+  }
+
+  function scheduleCongratsWhenIdle() {
+    if (congratsSent || !isAllLuasDone()) return;
+    clearInterval(waitTimer);
+    var elapsed = 0;
+    waitTimer = setInterval(function() {
+      elapsed += 250;
+      if (!isAnimRunning() || elapsed >= 8000) {
+        clearInterval(waitTimer);
+        if (!congratsSent && window.parent && window.parent !== window) {
+          congratsSent = true;
+          setTimeout(function() {
+            window.parent.postMessage({ type: 'CONGRATS_READY', app: 'lab-luas' }, '*');
+          }, 800);
+        }
+      }
+    }, 250);
+  }
+
+  function renderLuasCheckmarks() {
+    ['persegi_panjang', 'segitiga'].forEach(function(sh) {
+      var btn = document.querySelector('button[onclick*="setPart1Shape(\'' + sh + '\')"]');
+      if (btn) {
+        if (!btn.dataset.origHtml) btn.dataset.origHtml = btn.innerHTML.replace(/\s*✅$/, '');
+        var tried = stateLuas.p1Shapes.indexOf(sh) !== -1;
+        btn.innerHTML = btn.dataset.origHtml + (tried ? ' <span style="color:#16a34a;font-weight:900;">✅</span>' : '');
+      }
+    });
+
+    var btnP2Grid = document.querySelector('button[onclick*="togglePart2Grid"]');
+    if (btnP2Grid) {
+      if (!btnP2Grid.dataset.origHtml) btnP2Grid.dataset.origHtml = btnP2Grid.innerHTML;
+      btnP2Grid.innerHTML = btnP2Grid.dataset.origHtml + (stateLuas.p2Grid ? ' ✅' : '');
+    }
+    var btnP2Overlay = document.querySelector('button[onclick*="togglePart2Overlay"]');
+    if (btnP2Overlay) {
+      if (!btnP2Overlay.dataset.origHtml) btnP2Overlay.dataset.origHtml = btnP2Overlay.innerHTML;
+      btnP2Overlay.innerHTML = btnP2Overlay.dataset.origHtml + (stateLuas.p2Overlay ? ' ✅' : '');
+    }
+
+    var selP3 = document.getElementById('sel-p3-shape');
+    if (selP3) {
+      Array.from(selP3.options).forEach(function(opt) {
+        if (!opt.dataset.origLabel) opt.dataset.origLabel = opt.textContent.replace(/^✅\s*/, '');
+        var doneOpt = stateLuas.p3Shapes.indexOf(opt.value) !== -1;
+        opt.textContent = (doneOpt ? '✅ ' : '') + opt.dataset.origLabel;
+      });
+      var p3Badge = document.getElementById('p3-tried-badge');
+      if (!p3Badge && selP3.parentNode) {
+        p3Badge = document.createElement('div');
+        p3Badge.id = 'p3-tried-badge';
+        p3Badge.style.cssText = 'margin-top:6px;display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:800;background:#dcfce7;color:#166534;border:1px solid #86efac;';
+        selP3.parentNode.appendChild(p3Badge);
+      }
+      if (p3Badge) {
+        p3Badge.innerHTML = '<span>✅</span><span>' + stateLuas.p3Shapes.length + '/' + P3_ALL_SHAPES.length + ' bangun datar dicoba</span>';
+      }
+    }
+
+    var doneMap = {
+      part1: !!(stateLuas.opened.part1 && isPart1Done()),
+      part2: !!(stateLuas.opened.part2 && isPart2Done()),
+      part3: !!(stateLuas.opened.part3 && isPart3Done())
+    };
+    ['part1', 'part2', 'part3'].forEach(function(sec) {
+      var done = doneMap[sec];
+      var navBtn = document.getElementById('nav-' + sec);
+      if (navBtn) {
+        if (!navBtn.dataset.origHtml) navBtn.dataset.origHtml = navBtn.innerHTML;
+        navBtn.innerHTML = done
+          ? navBtn.dataset.origHtml + ' <span style="display:inline-flex;align-items:center;justify-content:center;background:#16a34a;color:#ffffff;border-radius:999px;padding:1px 6px;font-size:11px;font-weight:800;margin-left:4px;">✓</span>'
+          : navBtn.dataset.origHtml;
+      }
+      var cardBtns = document.querySelectorAll('#home-menu-overlay [onclick*="goToSection(\'' + sec + '\')"]');
+      cardBtns.forEach(function(btn) {
+        var card = btn.closest('div[class*="border"]') || btn.parentElement;
+        if (!card) return;
+        var badge = card.querySelector('.luas-done-badge');
+        if (done) {
+          if (!badge) {
+            badge = document.createElement('div');
+            badge.className = 'luas-done-badge';
+            badge.style.cssText = 'margin-top:8px;display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:#dcfce7;color:#166534;border:1.5px solid #22c55e;font-size:12px;font-weight:800;';
+            badge.innerHTML = '<span>✅</span><span>Sudah Dikerjakan</span>';
+            card.appendChild(badge);
+          }
+        } else if (badge) {
+          badge.remove();
+        }
+      });
+    });
+  }
+
+  function notify() {
+    renderLuasCheckmarks();
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({
+        type: 'PROGRESS_UPDATE',
+        app: 'lab-luas',
+        opened: stateLuas.opened,
+        p1Shapes: stateLuas.p1Shapes,
+        p2Grid: stateLuas.p2Grid,
+        p2Overlay: stateLuas.p2Overlay,
+        p3Shapes: stateLuas.p3Shapes
+      }, '*');
+    }
+    scheduleCongratsWhenIdle();
+  }
+
+  window.addEventListener('message', function(e) {
+    if (e.data && e.data.type === 'RESTORE_PROGRESS' && e.data.app === 'lab-luas') {
+      if (e.data.opened) {
+        ['part1','part2','part3'].forEach(function(k) {
+          if (e.data.opened[k]) stateLuas.opened[k] = true;
+            if (e.data.autoShowInfo === true && typeof toggleInfoModal === 'function') { toggleInfoModal(true); }
+  });
+      }
+      if (Array.isArray(e.data.p1Shapes)) e.data.p1Shapes.forEach(function(s) { addUnique(stateLuas.p1Shapes, s); });
+      if (e.data.p2Grid) stateLuas.p2Grid = true;
+      if (e.data.p2Overlay) stateLuas.p2Overlay = true;
+      if (Array.isArray(e.data.p3Shapes)) e.data.p3Shapes.forEach(function(s) { addUnique(stateLuas.p3Shapes, s); });
+      if (isAllLuasDone()) congratsSent = true;
+      renderLuasCheckmarks();
+    }
+  });
+
+  var origGoToSection = window.goToSection;
+  if (typeof origGoToSection === 'function') {
+    window.goToSection = function(sec) {
+      if (sec === 'part1' || sec === 'part2' || sec === 'part3') stateLuas.opened[sec] = true;
+      var res = origGoToSection.apply(this, arguments);
+      notify();
+      return res;
+    };
+  }
+  var origSetPart1Shape = window.setPart1Shape;
+  if (typeof origSetPart1Shape === 'function') {
+    window.setPart1Shape = function() {
+      var res = origSetPart1Shape.apply(this, arguments);
+      renderLuasCheckmarks();
+      return res;
+    };
+  }
+  var origP1 = window.startPart1Action;
+  if (typeof origP1 === 'function') {
+    window.startPart1Action = function() {
+      stateLuas.opened.part1 = true;
+      if (typeof appState !== 'undefined' && appState.p1 && appState.p1.shape) addUnique(stateLuas.p1Shapes, appState.p1.shape);
+      var res = origP1.apply(this, arguments);
+      notify();
+      return res;
+    };
+  }
+  var origP2Grid = window.togglePart2Grid;
+  if (typeof origP2Grid === 'function') {
+    window.togglePart2Grid = function() {
+      stateLuas.opened.part2 = true;
+      stateLuas.p2Grid = true;
+      var res = origP2Grid.apply(this, arguments);
+      notify();
+      return res;
+    };
+  }
+  var origP2Overlay = window.togglePart2Overlay;
+  if (typeof origP2Overlay === 'function') {
+    window.togglePart2Overlay = function() {
+      stateLuas.opened.part2 = true;
+      stateLuas.p2Overlay = true;
+      var res = origP2Overlay.apply(this, arguments);
+      notify();
+      return res;
+    };
+  }
+  var origP3ShapeChange = window.onPart3ShapeChange;
+  if (typeof origP3ShapeChange === 'function') {
+    window.onPart3ShapeChange = function() {
+      var res = origP3ShapeChange.apply(this, arguments);
+      renderLuasCheckmarks();
+      return res;
+    };
+  }
+  ['startPart3Tiles', 'startPart3Proof'].forEach(function(fn) {
+    var orig = window[fn];
+    if (typeof orig === 'function') {
+      window[fn] = function() {
+        stateLuas.opened.part3 = true;
+        var key = getActiveP3Key();
+        if (key) addUnique(stateLuas.p3Shapes, key);
+        var res = orig.apply(this, arguments);
+        notify();
+        return res;
+      };
+    }
+  });
+  var origNgon = window.updateP3NgonN;
+  if (typeof origNgon === 'function') {
+    window.updateP3NgonN = function() {
+      var res = origNgon.apply(this, arguments);
+      renderLuasCheckmarks();
+      return res;
+    };
+  }
+
+  renderLuasCheckmarks();
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'APP_READY', app: 'lab-luas' }, '*');
+  }
+})();
+</script>
+
+<style id="mpi-mobile-landscape-fix">
+  html, body {
+    width: 100% !important;
+    height: 100% !important;
+    max-width: 100% !important;
+    max-height: 100% !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #canvas-container, #scene-container, canvas, #stage-canvas {
+    max-width: 100% !important;
+    max-height: 100% !important;
+  }
+  .max-h-\[75vh\], .max-h-\[88vh\] {
+    max-height: calc(100% - 20px) !important;
+  }
+  @media (max-height: 540px), (max-width: 900px) {
+    html {
+      font-size: 13px !important;
+    }
+    #bottom-panels-dock,
+    #zoom-cluster,
+    .bottom-dock,
+    .bottom-controls,
+    [class*="fixed"][class*="bottom-"] {
+      position: fixed !important;
+      bottom: max(8px, env(safe-area-inset-bottom)) !important;
+      max-height: calc(100% - 52px) !important;
+    }
+    #zoom-cluster {
+      right: max(8px, env(safe-area-inset-right)) !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: flex-end !important;
+      gap: 0.3rem !important;
+      z-index: 27 !important;
+    }
+    #cluster-bottom-row {
+      position: static !important;
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      justify-content: flex-end !important;
+      gap: 0.35rem !important;
+      flex-wrap: nowrap !important;
+    }
+    #zoom-controls,
+    #zoom-pill {
+      position: static !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 0.22rem !important;
+      padding: 0.2rem !important;
+      flex-shrink: 0 !important;
+    }
+    #btn-toggle-sound,
+    #btn-sound {
+      position: static !important;
+      width: 2rem !important;
+      height: 2rem !important;
+      min-width: 2rem !important;
+      padding: 0 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      flex-shrink: 0 !important;
+    }
+    #zoom-controls #btn-zoom-in,
+    #zoom-controls #btn-zoom-out,
+    #zoom-pill .zoom-btn {
+      width: 1.75rem !important;
+      height: 1.75rem !important;
+      min-width: 1.75rem !important;
+      padding: 0 !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    #zoom-controls #btn-zoom-reset,
+    #zoom-pill #btn-zoom-reset {
+      min-width: 2.5rem !important;
+      height: 1.75rem !important;
+      padding: 0 0.35rem !important;
+      font-size: 0.68rem !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+    }
+    body.mode-hp .panel-card:not(.panel-folded):not(.callout-folded) .collapsible-body,
+    body.mode-hp #panel-left:not(.panel-folded) #panel-left-body {
+      max-height: 44% !important;
+      max-height: calc(100% - 104px) !important;
+    }
+    body.mode-hp .panel-folded .collapsible-body,
+    body.mode-hp .callout-folded .collapsible-body,
+    body.mode-hp #panel-left.panel-folded #panel-left-body {
+      max-height: 0 !important;
+      height: 0 !important;
+      overflow: hidden !important;
+    }
+    body.mode-hp .btn-3d,
+    body.mode-hp .action-btn,
+    body.mode-hp button {
+      padding-top: 0.28rem;
+      padding-bottom: 0.28rem;
+    }
+  }
+  @media (max-width: 480px) and (min-height: 500px) {
+    html {
+      font-size: 12px !important;
+    }
+  }
+  @media (max-height: 420px) {
+    html {
+      font-size: 11px !important;
+    }
+    #top-hud-bar, #top-hud {
+      padding: 0.28rem 0.42rem !important;
+    }
+  }
+  @media (max-height: 350px) {
+    html {
+      font-size: 9.8px !important;
+    }
+    #top-hud-bar, #top-hud {
+      padding: 0.22rem 0.35rem !important;
+    }
+    #bottom-panels-dock,
+    #zoom-cluster,
+    .bottom-dock,
+    .bottom-controls,
+    [class*="fixed"][class*="bottom-"] {
+      bottom: max(4px, env(safe-area-inset-bottom)) !important;
+    }
+  }
+
+  #bottom-panels-dock:has(#panel-mission:not(.panel-folded)),
+  #bottom-panels-dock:has(#panel-left:not(.panel-folded)) {
+    z-index: 35 !important;
+  }
+  #panel-left {
+    position: fixed !important;
+    top: auto !important;
+    left: 0.75rem !important;
+    bottom: max(10px, env(safe-area-inset-bottom)) !important;
+    z-index: 35 !important;
+  }
+  #panel-left:not(.panel-folded) {
+    width: 370px;
+    max-width: min(370px, 44vw);
+  }
+  #panel-left:not(.panel-folded) #panel-left-body {
+    max-height: min(62vh, calc(100% - 110px));
+  }
+  #fold-actions {
+    top: calc(100% + 0.55rem) !important;
+  }
+  body.mode-hp #panel-mission.panel-folded {
+    margin-bottom: 2.65rem !important;
+  }
+
+  body.mode-hp #panel-left {
+    position: fixed !important;
+    top: auto !important;
+    left: 0.5rem !important;
+    right: 0.5rem !important;
+    bottom: max(8px, env(safe-area-inset-bottom)) !important;
+    width: auto !important;
+    max-width: none !important;
+    border-radius: 1rem !important;
+    z-index: 35 !important;
+  }
+  @media (min-width: 600px) and (max-height: 540px) {
+    body.mode-hp #panel-left:not(.panel-folded) {
+      right: auto !important;
+      width: min(340px, 48vw) !important;
+      max-width: min(340px, 48vw) !important;
+    }
+  }
+  body.mode-hp #panel-left.panel-folded {
+    right: auto !important;
+    width: auto !important;
+    max-width: fit-content !important;
+  }
+  body.mode-hp #panel-left:not(.panel-folded) #panel-left-body {
+    max-height: min(42vh, calc(100% - 120px)) !important;
+  }
+</style>
+<script>
+(function() {
+  var lastH = 0;
+  function syncAndroidViewport() {
+    var isEmbedded = false;
+    try { isEmbedded = (window.self !== window.top); } catch (e) { isEmbedded = true; }
+    var innerH = window.innerHeight || document.documentElement.clientHeight || 0;
+    var vvH = (window.visualViewport && window.visualViewport.height) ? Math.round(window.visualViewport.height) : innerH;
+    var h = isEmbedded ? innerH : (vvH > 0 ? Math.min(innerH || vvH, vvH) : innerH);
+    if (h > 0 && document.documentElement) {
+      document.documentElement.style.height = h + 'px';
+      if (document.body) document.body.style.height = h + 'px';
+      if (h !== lastH) {
+        lastH = h;
+      }
+    }
+  }
+  function applyAutoHpMode() {
+    syncAndroidViewport();
+    var w = window.innerWidth || document.documentElement.clientWidth || 0;
+    var h = window.innerHeight || document.documentElement.clientHeight || 0;
+    var isSmall = (h <= 540 || w <= 900);
+    if (isSmall) {
+      if (typeof window.selectDeviceMode === 'function') {
+        window.selectDeviceMode('hp');
+      } else if (typeof window.setDeviceMode === 'function') {
+        window.setDeviceMode('hp');
+      } else if (document.body) {
+        document.body.classList.add('mode-hp');
+      }
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', applyAutoHpMode);
+  } else {
+    applyAutoHpMode();
+  }
+  window.addEventListener('resize', applyAutoHpMode);
+  window.addEventListener('orientationchange', function() { setTimeout(applyAutoHpMode, 150); });
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', applyAutoHpMode);
+  }
+  if (typeof ResizeObserver === 'function' && document.documentElement) {
+    var ro = new ResizeObserver(function() { applyAutoHpMode(); });
+    ro.observe(document.documentElement);
+  }
+  setTimeout(applyAutoHpMode, 120);
+  setTimeout(applyAutoHpMode, 450);
+  setTimeout(applyAutoHpMode, 1000);
+})();
+</script>
+</body>
+</html>
